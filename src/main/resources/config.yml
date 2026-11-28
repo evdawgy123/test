@@ -1,0 +1,32 @@
+# Evdawgy's Great Plugin
+# Turn whole modules on or off (restart after changing).
+modules:
+  phone: true
+  homes: true
+  party: true
+  mapart: true
+
+homes:
+  max-homes: 3
+  # Seconds between teleports (homes, tpa, back, spawn). 0 = no cooldown.
+  cooldown: 30
+  # What a teleport costs: none, or ender_pearl (1 per teleport).
+  cost: none
+  # Seconds before a /tpa request expires.
+  request-timeout: 60
+
+party:
+  # Players within this many blocks of each other are automatically partied.
+  range: 16
+  # Extra XP per nearby friend (0.10 = +10%), and the most bonus allowed.
+  bonus-per-friend: 0.10
+  max-bonus: 0.30
+
+mapart:
+  # Biggest picture in maps (width x height).
+  max-width: 8
+  max-height: 8
+  # Smoother colours (recommended for photos).
+  dithering: true
+  # Biggest image download in MB.
+  max-download-mb: 20

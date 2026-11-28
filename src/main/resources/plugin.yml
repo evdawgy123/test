@@ -1,0 +1,46 @@
+name: EvdawgysGreatPlugin
+version: '${version}'
+main: com.evdawgy.egp.EGPPlugin
+api-version: '26.1'
+author: evdawgy
+description: Evdawgy's Great Plugin - homes & teleports, the Phone, friend parties, map art and more.
+commands:
+  egp:
+    description: Evdawgy's Great Plugin admin
+    usage: /egp <reload|givephone>
+    permission: egp.admin
+  sethome:
+    description: Save a home where you stand
+    usage: /sethome [name]
+  home:
+    description: Teleport to a home
+    usage: /home [name]
+  homes:
+    description: List your homes
+  delhome:
+    description: Delete a home
+    usage: /delhome <name>
+  tpa:
+    description: Ask to teleport to a player
+    usage: /tpa <player>
+  tpahere:
+    description: Ask a player to teleport to you
+    usage: /tpahere <player>
+  tpaccept:
+    description: Accept a teleport request
+    usage: /tpaccept [player]
+  tpdeny:
+    description: Deny a teleport request
+    usage: /tpdeny [player]
+  back:
+    description: Go back to where you were before your last teleport or death
+  spawn:
+    description: Teleport to spawn
+  mapart:
+    description: Turn an image into map art (uses empty maps)
+    usage: /mapart <image link> <width> <height>
+  phone:
+    description: Open your Phone
+permissions:
+  egp.admin:
+    default: op
