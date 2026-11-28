@@ -1,0 +1,15 @@
+name: ScreenCast
+version: '${version}'
+main: com.evdawgy.screencast.ScreenCastPlugin
+api-version: '26.1'
+author: evdawgy
+description: In-world video screens made of maps, with audio through OpenAudioMc.
+softdepend: [OpenAudioMc]
+commands:
+  screen:
+    description: Create and control video screens
+    usage: /screen <create|resize|remove|list|play|stop|files>
+    permission: screencast.admin
+permissions:
+  screencast.admin:
+    default: op

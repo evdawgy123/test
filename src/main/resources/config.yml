@@ -1,0 +1,23 @@
+# ScreenCast - video screens built from maps in item frames.
+
+# Frames per second for converted videos. Each screen tile is a 128x128 map; every tile
+# that changes is sent to nearby players, so fps x screen size = bandwidth.
+#   4x3 screen @ 8 fps is comfortable on normal home internet.
+fps: 8
+
+# Smooths colour banding (looks better, but makes updates a bit bigger).
+dithering: false
+
+# Max screen size in tiles.
+max-width: 10
+max-height: 6
+
+# Audio (needs OpenAudioMc). Players hear the screen within this many blocks, louder when closer.
+audio-radius: 32
+audio-min-volume: 15
+
+# Restart the video when it ends.
+loop: false
+
+# Biggest download allowed for /screen play <link>, in MB.
+max-download-mb: 500
