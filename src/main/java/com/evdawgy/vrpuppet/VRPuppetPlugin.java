@@ -1,0 +1,155 @@
+package com.evdawgy.vrpuppet;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.*;
+
+public final class VRPuppetPlugin extends JavaPlugin implements Listener {
+    /** Puppets for players currently in VR, keyed by the VR player. */
+    private final Map<UUID, Puppet> vrPuppets = new HashMap<>();
+    /** Test puppets (/vrpuppet test), keyed by the player who made them. */
+    private final Map<UUID, Puppet> testPuppets = new HashMap<>();
+    private final Map<UUID, Location> testAnchors = new HashMap<>();
+
+    private PuppetConfig config;
+    private Visibility visibility;
+    private long tick;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        config = new PuppetConfig(getConfig());
+        visibility = new Visibility(this);
+        getServer().getPluginManager().registerEvents(this, this);
+        if (getServer().getPluginManager().getPlugin(VSEData.VSE_PLUGIN) == null) {
+            getLogger().warning("Vivecraft-Spigot-Extension is not installed - VR players can't be detected. "
+                    + "/vrpuppet test still works.");
+        }
+        Bukkit.getScheduler().runTaskTimer(this, this::tickAll, 1L, 1L);
+    }
+
+    @Override
+    public void onDisable() {
+        vrPuppets.values().forEach(Puppet::remove);
+        testPuppets.values().forEach(Puppet::remove);
+        vrPuppets.clear();
+        testPuppets.clear();
+        if (visibility != null) visibility.showAll();
+    }
+
+    PuppetConfig cfg() {
+        return config;
+    }
+
+    Visibility visibility() {
+        return visibility;
+    }
+
+    boolean isTestPuppet(Puppet p) {
+        return testPuppets.containsValue(p);
+    }
+
+    boolean hasLivePuppet(Player p) {
+        Puppet puppet = vrPuppets.get(p.getUniqueId());
+        return puppet != null && puppet.isSpawned();
+    }
+
+    Collection<Puppet> allPuppets() {
+        List<Puppet> all = new ArrayList<>(vrPuppets.values());
+        all.addAll(testPuppets.values());
+        return all;
+    }
+
+    private void tickAll() {
+        tick++;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            UUID id = player.getUniqueId();
+            Pose pose = player.isDead() ? null : PoseSources.fromVR(player);
+            if (pose != null) {
+                vrPuppets.computeIfAbsent(id, k -> new Puppet(this, player)).update(player, pose);
+            } else {
+                Puppet old = vrPuppets.remove(id);
+                if (old != null) old.remove();
+            }
+
+            Location anchor = testAnchors.get(id);
+            if (anchor != null) {
+                Puppet test = testPuppets.computeIfAbsent(id, k -> new Puppet(this, player));
+                test.update(player, PoseSources.test(player, anchor, tick));
+            }
+        }
+        if (tick % 5 == 0) visibility.refresh();
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Bukkit.getScheduler().runTaskLater(this, visibility::refresh, 20L);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        Puppet p = vrPuppets.remove(id);
+        if (p != null) p.remove();
+        Puppet t = testPuppets.remove(id);
+        if (t != null) t.remove();
+        testAnchors.remove(id);
+    }
+
+    @Override
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, String @NotNull [] args) {
+        String sub = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "test" -> {
+                if (!(sender instanceof Player player)) {
+                    sender.sendMessage("Run this in game.");
+                    return true;
+                }
+                UUID id = player.getUniqueId();
+                if (testAnchors.remove(id) != null) {
+                    Puppet t = testPuppets.remove(id);
+                    if (t != null) t.remove();
+                    player.sendMessage(Component.text("Test puppet removed.", NamedTextColor.YELLOW));
+                } else {
+                    // Stand the copy 3 blocks in front of the player, facing them.
+                    Location eye = player.getLocation();
+                    Location anchor = eye.clone().add(PoseSources.dir(eye.getYaw(), 0).multiply(3));
+                    anchor.setYaw(PoseSources.wrap(eye.getYaw() + 180f));
+                    anchor.setPitch(0);
+                    testAnchors.put(id, anchor);
+                    player.sendMessage(Component.text("Test puppet spawned. Its head copies your look, its right arm "
+                            + "points where you look and its left arm waves. Run /vrpuppet test again to remove it.",
+                            NamedTextColor.GREEN));
+                }
+            }
+            case "reload" -> {
+                reloadConfig();
+                config = new PuppetConfig(getConfig());
+                vrPuppets.values().forEach(Puppet::remove);
+                testPuppets.values().forEach(Puppet::remove);
+                sender.sendMessage(Component.text("VRPuppet config reloaded.", NamedTextColor.GREEN));
+            }
+            default -> {
+                sender.sendMessage(Component.text("VRPuppet: " + vrPuppets.size() + " VR player(s) shown as puppets, "
+                        + testPuppets.size() + " test puppet(s).", NamedTextColor.AQUA));
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    sender.sendMessage(Component.text(" - " + p.getName() + ": " + (VSEData.isVR(p) ? "VR" : "not VR"),
+                            NamedTextColor.GRAY));
+                }
+            }
+        }
+        return true;
+    }
+}

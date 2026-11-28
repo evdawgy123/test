@@ -1,0 +1,33 @@
+# VRPuppet - shows VR players to non-VR players as a posed, skinned player model.
+# Needs Vivecraft-Spigot-Extension on the server, and the VRPuppet resource pack
+# sent to players (set resource-pack= in server.properties).
+
+# How far below the real position each body part is stored (the resource pack's shader
+# moves it back up and swaps in the right piece of skin). Don't change unless you change the pack.
+part-spacing: 1024.0
+
+# Rotation fixes for how Minecraft 26.3 draws the pack's models.
+# head-roll-degrees: 180 flips the head right side up (the test showed it upside down).
+# model-yaw-degrees: turns every part; set 180 if the whole body faces backwards.
+head-roll-degrees: 180.0
+model-yaw-degrees: 0.0
+
+# Body proportions in blocks, measured from the player's feet.
+neck-height: 1.45
+hip-height: 0.75
+shoulder-offset: 0.3125
+hip-offset: 0.125
+
+# How far the head may turn before the body turns to follow (degrees).
+body-follow-angle: 35.0
+
+# Show the item each hand is holding, floating at the controller.
+show-held-items: true
+# Show a name tag above the model (the real player and their name tag are hidden from non-VR players).
+show-name-tag: true
+
+# Display entity view distance multiplier (1.0 = about 64 blocks).
+view-range: 1.0
+
+# Smoothing between server ticks (ticks). 2 is smooth without much lag.
+interpolation-ticks: 2

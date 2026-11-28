@@ -1,0 +1,15 @@
+name: VRPuppet
+version: '${version}'
+main: com.evdawgy.vrpuppet.VRPuppetPlugin
+api-version: '26.1'
+author: evdawgy
+description: Shows Vivecraft VR players to non-VR players as a full skinned, posed player model.
+softdepend: [Vivecraft-Spigot-Extension]
+commands:
+  vrpuppet:
+    description: VRPuppet admin and test commands
+    usage: /vrpuppet <test|reload|status>
+    permission: vrpuppet.admin
+permissions:
+  vrpuppet.admin:
+    default: op

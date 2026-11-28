@@ -1,0 +1,241 @@
+package com.evdawgy.vrpuppet;
+
+import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * A player model built from item display entities, one per body part, each showing the owner's skin
+ * through the Stable Player Display resource pack. Each part sits at its joint (neck, shoulder, hip)
+ * and is rotated around it every tick.
+ */
+public class Puppet {
+    /** Body parts, the pack's model name for each, and which "slot" (multiple of part-spacing) it is stored at. */
+    enum Part {
+        HEAD("head", 0), RIGHT_ARM("right_arm", 1), LEFT_ARM("left_arm", 2),
+        TORSO("torso", 3), RIGHT_LEG("right_leg", 4), LEFT_LEG("left_leg", 5);
+
+        final String model;
+        final int slot;
+
+        Part(String model, int slot) {
+            this.model = model;
+            this.slot = slot;
+        }
+    }
+
+    private static final Vector3f DOWN = new Vector3f(0, -1, 0);
+    private static final Vector3f ONE = new Vector3f(1, 1, 1);
+
+    private final VRPuppetPlugin plugin;
+    private final UUID owner;
+    private final ItemDisplay[] parts = new ItemDisplay[Part.values().length];
+    private ItemDisplay heldRight;
+    private ItemDisplay heldLeft;
+    private TextDisplay nameTag;
+
+    private float bodyYaw = Float.NaN;
+    private double walkPhase;
+    private Vector lastFeet;
+    private World world;
+
+    public Puppet(VRPuppetPlugin plugin, Player owner) {
+        this.plugin = plugin;
+        this.owner = owner.getUniqueId();
+    }
+
+    public UUID owner() {
+        return owner;
+    }
+
+    public List<Entity> entities() {
+        List<Entity> list = new ArrayList<>();
+        for (ItemDisplay d : parts) if (d != null) list.add(d);
+        if (heldRight != null) list.add(heldRight);
+        if (heldLeft != null) list.add(heldLeft);
+        if (nameTag != null) list.add(nameTag);
+        return list;
+    }
+
+    public boolean isSpawned() {
+        return parts[0] != null && parts[0].isValid();
+    }
+
+    // ------------------------------------------------------------------ spawning
+
+    public void spawn(Player skinOwner, Location at) {
+        remove();
+        world = at.getWorld();
+        Location base = at.clone();
+        base.setYaw(0);
+        base.setPitch(0); // the pack's shader breaks if a part's pitch is changed; we only use transformations
+
+        for (Part part : Part.values()) {
+            ItemStack stack = skinItem(skinOwner, part);
+            parts[part.ordinal()] = world.spawn(base, ItemDisplay.class, d -> setupDisplay(d, stack));
+        }
+        if (plugin.cfg().showHeldItems) {
+            heldRight = world.spawn(base, ItemDisplay.class, d -> setupDisplay(d, new ItemStack(Material.AIR)));
+            heldLeft = world.spawn(base, ItemDisplay.class, d -> setupDisplay(d, new ItemStack(Material.AIR)));
+        }
+        if (plugin.cfg().showNameTag) {
+            nameTag = world.spawn(base, TextDisplay.class, t -> {
+                t.text(Component.text(skinOwner.getName()));
+                t.setBillboard(Display.Billboard.CENTER);
+                t.setPersistent(false);
+                t.setTeleportDuration(plugin.cfg().interpolationTicks);
+                t.setViewRange(plugin.cfg().viewRange);
+            });
+        }
+        plugin.visibility().hideFromViewersWhoShouldNotSee(this);
+    }
+
+    private void setupDisplay(ItemDisplay d, ItemStack stack) {
+        d.setItemStack(stack);
+        d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.THIRDPERSON_RIGHTHAND);
+        d.setPersistent(false);
+        d.setViewRange(plugin.cfg().viewRange);
+        d.setTeleportDuration(plugin.cfg().interpolationTicks);
+        d.setInterpolationDuration(plugin.cfg().interpolationTicks);
+    }
+
+    private static ItemStack skinItem(Player skinOwner, Part part) {
+        ItemStack stack = new ItemStack(Material.PLAYER_HEAD);
+        SkullMeta meta = (SkullMeta) stack.getItemMeta();
+        meta.setPlayerProfile(skinOwner.getPlayerProfile());
+        meta.setItemModel(new NamespacedKey("animated_java", "blueprint/player_display/" + part.model));
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
+    public void remove() {
+        for (Entity e : entities()) e.remove();
+        for (int i = 0; i < parts.length; i++) parts[i] = null;
+        heldRight = heldLeft = null;
+        nameTag = null;
+    }
+
+    // ------------------------------------------------------------------ posing
+
+    public void update(Player skinOwner, Pose pose) {
+        if (!isSpawned() || !pose.feet().getWorld().equals(world)) {
+            spawn(skinOwner, pose.feet());
+            bodyYaw = Float.NaN;
+        }
+        PuppetConfig cfg = plugin.cfg();
+        Location feet = pose.feet();
+        Location head = pose.head();
+
+        // Body turns to follow the head once the head turns past body-follow-angle.
+        float headYaw = head.getYaw();
+        if (Float.isNaN(bodyYaw)) bodyYaw = headYaw;
+        float diff = PoseSources.wrap(headYaw - bodyYaw);
+        if (Math.abs(diff) > cfg.bodyFollowAngle) {
+            bodyYaw += diff - Math.copySign(cfg.bodyFollowAngle, diff);
+        }
+        bodyYaw += PoseSources.wrap(headYaw - bodyYaw) * 0.04f; // slow drift back to centre
+        bodyYaw = PoseSources.wrap(bodyYaw);
+
+        Vector forward = PoseSources.dir(bodyYaw, 0);
+        Vector right = new Vector(-forward.getZ(), 0, forward.getX());
+        Quaternionf yawQ = new Quaternionf().rotationY((float) Math.toRadians(-bodyYaw + cfg.modelYaw));
+
+        double crouch = pose.sneaking() ? 0.2 : 0.0;
+        // If the headset is lower than a standing neck (ducking/sitting), drop the upper body with it.
+        double neckY = Math.min(feet.getY() + cfg.neckHeight - crouch, head.getY() - 0.12);
+        Vector neck = new Vector(feet.getX(), neckY, feet.getZ());
+        Vector hips = new Vector(feet.getX(), feet.getY() + cfg.hipHeight - crouch, feet.getZ());
+
+        // --- torso
+        place(Part.TORSO, neck, yawQ);
+
+        // --- head: yaw + pitch from the headset, plus the 26.3 flip fix
+        Quaternionf headQ = new Quaternionf()
+                .rotationY((float) Math.toRadians(-headYaw + cfg.modelYaw))
+                .rotateX((float) Math.toRadians(head.getPitch()))
+                .rotateZ((float) Math.toRadians(cfg.headRoll));
+        place(Part.HEAD, neck, headQ);
+
+        // --- arms point from the shoulder to the controller
+        Vector shoulderR = neck.clone().add(right.clone().multiply(cfg.shoulderOffset));
+        Vector shoulderL = neck.clone().add(right.clone().multiply(-cfg.shoulderOffset));
+        Quaternionf armR = armRotation(shoulderR, pose.rightHand().toVector(), yawQ);
+        Quaternionf armL = armRotation(shoulderL, pose.leftHand().toVector(), yawQ);
+        place(Part.RIGHT_ARM, shoulderR, armR);
+        place(Part.LEFT_ARM, shoulderL, armL);
+
+        // --- legs swing while the player walks
+        Vector feetNow = feet.toVector();
+        double speed = lastFeet == null ? 0 : horizontal(feetNow.clone().subtract(lastFeet));
+        lastFeet = feetNow;
+        walkPhase += speed * 4.5;
+        float swing = (float) (Math.sin(walkPhase) * Math.min(1.0, speed * 6.0) * 0.7);
+        Vector3f axis = new Vector3f((float) right.getX(), 0, (float) right.getZ());
+        Quaternionf legR = new Quaternionf().rotationAxis(swing, axis).mul(yawQ);
+        Quaternionf legL = new Quaternionf().rotationAxis(-swing, axis).mul(yawQ);
+        place(Part.RIGHT_LEG, hips.clone().add(right.clone().multiply(cfg.hipOffset)), legR);
+        place(Part.LEFT_LEG, hips.clone().add(right.clone().multiply(-cfg.hipOffset)), legL);
+
+        // --- held items at the controllers, angled like the arm holding them
+        if (heldRight != null) placeHeld(heldRight, skinOwner.getInventory().getItemInMainHand(), pose.rightHand(), armR);
+        if (heldLeft != null) placeHeld(heldLeft, skinOwner.getInventory().getItemInOffHand(), pose.leftHand(), armL);
+
+        if (nameTag != null) {
+            nameTag.teleport(neck.clone().add(new Vector(0, 0.75, 0)).toLocation(world));
+        }
+    }
+
+    private static double horizontal(Vector v) {
+        return Math.sqrt(v.getX() * v.getX() + v.getZ() * v.getZ());
+    }
+
+    private static Quaternionf armRotation(Vector shoulder, Vector hand, Quaternionf yawQ) {
+        Vector d = hand.clone().subtract(shoulder);
+        if (d.lengthSquared() < 1e-4) return new Quaternionf(yawQ);
+        d.normalize();
+        Vector3f dir = new Vector3f((float) d.getX(), (float) d.getY(), (float) d.getZ());
+        // Turn the body-facing arm (hanging straight down) so it points at the hand.
+        return new Quaternionf().rotationTo(DOWN, dir).mul(yawQ);
+    }
+
+    private void place(Part part, Vector joint, Quaternionf rotation) {
+        ItemDisplay d = parts[part.ordinal()];
+        if (d == null) return;
+        Location loc = joint.toLocation(world);
+        loc.setYaw(0);
+        loc.setPitch(0);
+        d.teleport(loc);
+        float drop = -(float) (plugin.cfg().partSpacing * part.slot);
+        d.setTransformation(new Transformation(new Vector3f(0, drop, 0), rotation, ONE, new Quaternionf()));
+        d.setInterpolationDelay(0);
+    }
+
+    private void placeHeld(ItemDisplay d, ItemStack item, Location hand, Quaternionf armRotation) {
+        if (!item.isSimilar(d.getItemStack())) {
+            d.setItemStack(item.getType().isAir() ? new ItemStack(Material.AIR) : item.asOne());
+        }
+        Location loc = hand.clone();
+        loc.setYaw(0);
+        loc.setPitch(0);
+        d.teleport(loc);
+        d.setTransformation(new Transformation(new Vector3f(), armRotation, new Vector3f(0.6f, 0.6f, 0.6f), new Quaternionf()));
+        d.setInterpolationDelay(0);
+    }
+}

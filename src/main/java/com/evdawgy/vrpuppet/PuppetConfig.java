@@ -1,0 +1,33 @@
+package com.evdawgy.vrpuppet;
+
+import org.bukkit.configuration.file.FileConfiguration;
+
+public final class PuppetConfig {
+    final double partSpacing;
+    final float headRoll;
+    final float modelYaw;
+    final double neckHeight;
+    final double hipHeight;
+    final double shoulderOffset;
+    final double hipOffset;
+    final float bodyFollowAngle;
+    final boolean showHeldItems;
+    final boolean showNameTag;
+    final float viewRange;
+    final int interpolationTicks;
+
+    PuppetConfig(FileConfiguration c) {
+        partSpacing = c.getDouble("part-spacing", 1024.0);
+        headRoll = (float) c.getDouble("head-roll-degrees", 180.0);
+        modelYaw = (float) c.getDouble("model-yaw-degrees", 0.0);
+        neckHeight = c.getDouble("neck-height", 1.45);
+        hipHeight = c.getDouble("hip-height", 0.75);
+        shoulderOffset = c.getDouble("shoulder-offset", 0.3125);
+        hipOffset = c.getDouble("hip-offset", 0.125);
+        bodyFollowAngle = (float) c.getDouble("body-follow-angle", 35.0);
+        showHeldItems = c.getBoolean("show-held-items", true);
+        showNameTag = c.getBoolean("show-name-tag", true);
+        viewRange = (float) c.getDouble("view-range", 1.0);
+        interpolationTicks = Math.max(0, c.getInt("interpolation-ticks", 2));
+    }
+}
