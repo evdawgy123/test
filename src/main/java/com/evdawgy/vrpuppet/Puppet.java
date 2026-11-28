@@ -174,7 +174,7 @@ public class Puppet {
         // --- head: yaw + pitch from the headset, plus the 26.3 flip fix
         Quaternionf lookQ = new Quaternionf()
                 .rotationY((float) Math.toRadians(-headYaw + cfg.modelYaw))
-                .rotateX((float) Math.toRadians(head.getPitch()));
+                .rotateX((float) Math.toRadians(head.getPitch() + cfg.headPitch));
         Quaternionf rollQ = new Quaternionf().rotationZ((float) Math.toRadians(cfg.headRoll));
         Quaternionf headQ = new Quaternionf(lookQ).mul(rollQ);
         // Flip around the middle of the head, not the neck: shift = look * (c - roll*c)
