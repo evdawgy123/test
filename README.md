@@ -13,7 +13,7 @@ It's server-side only. Nobody installs a mod. Players just accept the server res
    - In `server.properties`:
      ```
      resource-pack=<the direct URL>
-     resource-pack-sha1=492a1f54519455312dfdf0d6d02ae2e460810959
+     resource-pack-sha1=2d2f92ff993293c3bda87261190be8cd3fd1ace5
      require-resource-pack=false
      ```
      (That SHA-1 matches this exact zip. If you change the zip, use the new hash mc-packs.net shows.)
@@ -37,7 +37,7 @@ jar, so a small API fix or two is possible.
 Run it again to remove it. `/vrpuppet` (no args) shows who's detected as VR. `/vrpuppet reload` reloads config.
 
 ## Tuning (config.yml, then /vrpuppet reload)
-- `head-roll-degrees: 180` fixes the upside-down head seen in testing. Set 0 if the head ends up upside down.
+- `extra-head-roll-degrees`: 180 if the head is upside down (shouldn't be needed with pack v5).
 - `model-yaw-degrees`: set 180 if the whole body faces backwards.
 - `neck-height`, `shoulder-offset`, `hip-offset`: proportions if parts look gapped or overlapping.
 - `show-held-items`, `show-name-tag`.

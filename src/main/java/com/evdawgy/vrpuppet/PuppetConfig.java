@@ -18,7 +18,7 @@ public final class PuppetConfig {
 
     PuppetConfig(FileConfiguration c) {
         partSpacing = c.getDouble("part-spacing", 1024.0);
-        headRoll = (float) c.getDouble("head-roll-degrees", 180.0);
+        headRoll = (float) c.getDouble("extra-head-roll-degrees", 0.0);
         modelYaw = (float) c.getDouble("model-yaw-degrees", 0.0);
         neckHeight = c.getDouble("neck-height", 1.45);
         hipHeight = c.getDouble("hip-height", 0.75);

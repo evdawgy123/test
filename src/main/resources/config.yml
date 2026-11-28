@@ -6,10 +6,10 @@
 # moves it back up and swaps in the right piece of skin). Don't change unless you change the pack.
 part-spacing: 1024.0
 
-# Rotation fixes for how Minecraft 26.3 draws the pack's models.
-# head-roll-degrees: 180 flips the head right side up (the test showed it upside down).
+# Rotation fixes, only if something looks wrong (the v5 resource pack already fixes the 26.3 head flip).
+# extra-head-roll-degrees: spins the head around its facing axis (180 = upside down).
 # model-yaw-degrees: turns every part; set 180 if the whole body faces backwards.
-head-roll-degrees: 180.0
+extra-head-roll-degrees: 0.0
 model-yaw-degrees: 0.0
 
 # Body proportions in blocks, measured from the player's feet.
