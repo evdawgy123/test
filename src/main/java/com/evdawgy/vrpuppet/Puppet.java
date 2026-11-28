@@ -167,11 +167,15 @@ public class Puppet {
         place(Part.TORSO, neck, yawQ);
 
         // --- head: yaw + pitch from the headset, plus the 26.3 flip fix
-        Quaternionf headQ = new Quaternionf()
+        Quaternionf lookQ = new Quaternionf()
                 .rotationY((float) Math.toRadians(-headYaw + cfg.modelYaw))
-                .rotateX((float) Math.toRadians(head.getPitch()))
-                .rotateZ((float) Math.toRadians(cfg.headRoll));
-        place(Part.HEAD, neck, headQ);
+                .rotateX((float) Math.toRadians(head.getPitch()));
+        Quaternionf rollQ = new Quaternionf().rotationZ((float) Math.toRadians(cfg.headRoll));
+        Quaternionf headQ = new Quaternionf(lookQ).mul(rollQ);
+        // Flip around the middle of the head, not the neck: shift = look * (c - roll*c)
+        Vector3f c = new Vector3f(0, cfg.headCenterY, 0);
+        Vector3f flipShift = lookQ.transform(new Vector3f(c).sub(rollQ.transform(new Vector3f(c))));
+        place(Part.HEAD, neck, headQ, flipShift);
 
         // --- arms point from the shoulder to the controller
         Vector shoulderR = neck.clone().add(right.clone().multiply(cfg.shoulderOffset));
@@ -216,23 +220,37 @@ public class Puppet {
     }
 
     private void place(Part part, Vector joint, Quaternionf rotation) {
+        place(part, joint, rotation, new Vector3f());
+    }
+
+    private void place(Part part, Vector joint, Quaternionf rotation, Vector3f extra) {
         ItemDisplay d = parts[part.ordinal()];
         if (d == null) return;
+        PuppetConfig cfg = plugin.cfg();
         Location loc = joint.toLocation(world);
         loc.setYaw(0);
         loc.setPitch(0);
         d.teleport(loc);
-        // Rotate around a pivot point c (limb's own frame) instead of the model origin:
-        // translation = c - q*c keeps c fixed in place while the limb turns.
+
+        // 26.3 applies the player head's built-in half-block offset OUTSIDE the part's own
+        // positioning, so every part sits at origin + modelOffset. Rotating the offset with the
+        // part is what scattered them; cancel it with translation = -rotation * offset.
+        Vector3f offset = new Vector3f(cfg.modelOffsetX, cfg.modelOffsetY, cfg.modelOffsetZ);
+        Vector3f translation = rotation.transform(new Vector3f(offset)).negate();
+
+        // Optional extra pivot for limbs (config arm-pivot-y / leg-pivot-y; normally 0).
         float pivotY = switch (part) {
-            case RIGHT_ARM, LEFT_ARM -> plugin.cfg().armPivotY;
-            case RIGHT_LEG, LEFT_LEG -> plugin.cfg().legPivotY;
+            case RIGHT_ARM, LEFT_ARM -> cfg.armPivotY;
+            case RIGHT_LEG, LEFT_LEG -> cfg.legPivotY;
             default -> 0f;
         };
-        Vector3f c = new Vector3f(0, pivotY, 0);
-        Vector3f qc = rotation.transform(new Vector3f(c));
-        float drop = -(float) (plugin.cfg().partSpacing * part.slot);
-        Vector3f translation = new Vector3f(c).sub(qc).add(0, drop, 0);
+        if (pivotY != 0f) {
+            Vector3f p = new Vector3f(0, pivotY, 0);
+            translation.add(new Vector3f(p).sub(rotation.transform(new Vector3f(p))));
+        }
+
+        translation.add(extra);
+        translation.add(0, -(float) (cfg.partSpacing * part.slot), 0);
         d.setTransformation(new Transformation(translation, rotation, ONE, new Quaternionf()));
         d.setInterpolationDelay(0);
     }

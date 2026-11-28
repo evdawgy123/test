@@ -12,6 +12,14 @@ part-spacing: 1024.0
 extra-head-roll-degrees: 180.0
 model-yaw-degrees: 0.0
 
+# Minecraft 26.3 shifts every part by this much (the player head's built-in offset). The plugin
+# cancels it so parts rotate around their joints. If parts drift apart when they turn, tweak these.
+model-offset-x: 0.5
+model-offset-y: 0.0
+model-offset-z: 0.5
+# Height of the head's middle above the neck; the head flip happens around this point.
+head-center-y: 0.234
+
 # Where each limb rotates around, relative to its joint (blocks, in the limb's own frame).
 # If a raised arm floats away from the shoulder, adjust arm-pivot-y (try -0.4 / 0.4).
 arm-pivot-y: 0.0
