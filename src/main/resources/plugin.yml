@@ -1,0 +1,13 @@
+name: ThemePark
+version: '${version}'
+main: com.evdawgy.themepark.ThemeParkPlugin
+api-version: '26.1'
+author: evdawgy
+description: Survival theme park rides - craft, build and ride roller coasters.
+commands:
+  coaster:
+    description: Roller coaster info and sharing
+    usage: /coaster <info|trust|untrust|name|recipes>
+permissions:
+  themepark.admin:
+    default: op
