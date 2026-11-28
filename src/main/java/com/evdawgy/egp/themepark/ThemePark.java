@@ -156,6 +156,25 @@ public final class ThemePark extends Module {
             p.sendMessage(Component.text(" Tip: power the block under a station with redstone to launch it.", NamedTextColor.GRAY));
             return true;
         }
+        if (sub.equals("give")) {
+            if (!p.hasPermission("themepark.admin")) {
+                p.sendMessage(Component.text("Admins only.", NamedTextColor.RED));
+                return true;
+            }
+            ThemeItems.Kind kind = null;
+            if (args.length > 1) for (ThemeItems.Kind k : ThemeItems.Kind.values()) if (k.id.equalsIgnoreCase(args[1])) kind = k;
+            if (kind == null) {
+                StringBuilder b = new StringBuilder();
+                for (ThemeItems.Kind k : ThemeItems.Kind.values()) b.append(b.isEmpty() ? "" : ", ").append(k.id);
+                p.sendMessage(Component.text("/coaster give <item> [amount]. Items: " + b, NamedTextColor.YELLOW));
+                return true;
+            }
+            int n = args.length > 2 ? Math.max(1, safeInt(args[2])) : 1;
+            for (org.bukkit.inventory.ItemStack left : p.getInventory().addItem(ThemeItems.create(kind, n)).values()) {
+                p.getWorld().dropItem(p.getLocation(), left);
+            }
+            return true;
+        }
         Coaster c = listener.nearestCoaster(p, 12);
         if (c == null) {
             p.sendMessage(Component.text("Stand near a coaster station. (/coaster recipes shows how to craft one.)", NamedTextColor.RED));
