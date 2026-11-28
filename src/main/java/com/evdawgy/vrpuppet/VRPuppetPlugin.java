@@ -30,6 +30,9 @@ public final class VRPuppetPlugin extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        // Add any settings that are new in this version to an existing config.yml.
+        getConfig().options().copyDefaults(true);
+        saveConfig();
         config = new PuppetConfig(getConfig());
         visibility = new Visibility(this);
         getServer().getPluginManager().registerEvents(this, this);
