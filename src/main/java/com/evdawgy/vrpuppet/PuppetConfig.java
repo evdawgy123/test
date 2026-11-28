@@ -19,6 +19,7 @@ public final class PuppetConfig {
     final float headCenterY;
     final boolean armUp;
     final float headPitch;
+    final float bodyYaw;
     final float headOffsetX;
     final float headOffsetY;
     final float headOffsetZ;
@@ -43,9 +44,10 @@ public final class PuppetConfig {
         armPivotY = (float) c.getDouble("arm-pivot-y", 0.0);
         headCenterY = (float) c.getDouble("head-center-y", 0.234);
         armUp = c.getBoolean("arm-model-points-up", false);
-        headPitch = (float) c.getDouble("extra-head-pitch-degrees", 0.0);
+        headPitch = (float) c.getDouble("extra-head-pitch-degrees", 180.0);
+        bodyYaw = (float) c.getDouble("body-yaw-degrees", 180.0);
         headOffsetX = (float) c.getDouble("head-offset-x", 0.0);
-        headOffsetY = (float) c.getDouble("head-offset-y", 0.0);
+        headOffsetY = (float) c.getDouble("head-offset-y", 0.45);
         headOffsetZ = (float) c.getDouble("head-offset-z", 0.0);
         modelOffsetX = (float) c.getDouble("model-offset-x", 0.5);
         modelOffsetY = (float) c.getDouble("model-offset-y", 0.0);

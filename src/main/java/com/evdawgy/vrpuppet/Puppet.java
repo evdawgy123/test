@@ -160,7 +160,7 @@ public class Puppet {
 
         Vector forward = PoseSources.dir(bodyYaw, 0);
         Vector right = new Vector(-forward.getZ(), 0, forward.getX());
-        Quaternionf yawQ = new Quaternionf().rotationY((float) Math.toRadians(-bodyYaw + cfg.modelYaw));
+        Quaternionf yawQ = new Quaternionf().rotationY((float) Math.toRadians(-bodyYaw + cfg.modelYaw + cfg.bodyYaw));
 
         double crouch = pose.sneaking() ? 0.2 : 0.0;
         // If the headset is lower than a standing neck (ducking/sitting), drop the upper body with it.
