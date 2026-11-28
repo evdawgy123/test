@@ -222,8 +222,18 @@ public class Puppet {
         loc.setYaw(0);
         loc.setPitch(0);
         d.teleport(loc);
+        // Rotate around a pivot point c (limb's own frame) instead of the model origin:
+        // translation = c - q*c keeps c fixed in place while the limb turns.
+        float pivotY = switch (part) {
+            case RIGHT_ARM, LEFT_ARM -> plugin.cfg().armPivotY;
+            case RIGHT_LEG, LEFT_LEG -> plugin.cfg().legPivotY;
+            default -> 0f;
+        };
+        Vector3f c = new Vector3f(0, pivotY, 0);
+        Vector3f qc = rotation.transform(new Vector3f(c));
         float drop = -(float) (plugin.cfg().partSpacing * part.slot);
-        d.setTransformation(new Transformation(new Vector3f(0, drop, 0), rotation, ONE, new Quaternionf()));
+        Vector3f translation = new Vector3f(c).sub(qc).add(0, drop, 0);
+        d.setTransformation(new Transformation(translation, rotation, ONE, new Quaternionf()));
         d.setInterpolationDelay(0);
     }
 

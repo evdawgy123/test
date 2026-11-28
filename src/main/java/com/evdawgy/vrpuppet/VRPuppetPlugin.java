@@ -134,6 +134,37 @@ public final class VRPuppetPlugin extends JavaPlugin implements Listener {
                             NamedTextColor.GREEN));
                 }
             }
+            case "set" -> {
+                if (args.length < 3) {
+                    sender.sendMessage(Component.text("Usage: /vrpuppet set <config-key> <value>  e.g. /vrpuppet set extra-head-roll-degrees 0",
+                            NamedTextColor.YELLOW));
+                    return true;
+                }
+                String key = args[1];
+                if (!getConfig().contains(key)) {
+                    sender.sendMessage(Component.text("Unknown key. Keys: " + String.join(", ", getConfig().getKeys(false)),
+                            NamedTextColor.RED));
+                    return true;
+                }
+                String raw = args[2];
+                Object value;
+                if (raw.equalsIgnoreCase("true") || raw.equalsIgnoreCase("false")) {
+                    value = Boolean.parseBoolean(raw);
+                } else {
+                    try {
+                        value = Double.parseDouble(raw);
+                    } catch (NumberFormatException e) {
+                        sender.sendMessage(Component.text("Value must be a number or true/false.", NamedTextColor.RED));
+                        return true;
+                    }
+                }
+                getConfig().set(key, value);
+                saveConfig();
+                config = new PuppetConfig(getConfig());
+                vrPuppets.values().forEach(Puppet::remove);
+                testPuppets.values().forEach(Puppet::remove);
+                sender.sendMessage(Component.text("Set " + key + " = " + raw + " (saved).", NamedTextColor.GREEN));
+            }
             case "reload" -> {
                 reloadConfig();
                 config = new PuppetConfig(getConfig());

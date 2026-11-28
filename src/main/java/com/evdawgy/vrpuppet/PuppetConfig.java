@@ -15,10 +15,12 @@ public final class PuppetConfig {
     final boolean showNameTag;
     final float viewRange;
     final int interpolationTicks;
+    final float armPivotY;
+    final float legPivotY;
 
     PuppetConfig(FileConfiguration c) {
         partSpacing = c.getDouble("part-spacing", 1024.0);
-        headRoll = (float) c.getDouble("extra-head-roll-degrees", 0.0);
+        headRoll = (float) c.getDouble("extra-head-roll-degrees", 180.0);
         modelYaw = (float) c.getDouble("model-yaw-degrees", 0.0);
         neckHeight = c.getDouble("neck-height", 1.45);
         hipHeight = c.getDouble("hip-height", 0.75);
@@ -29,5 +31,7 @@ public final class PuppetConfig {
         showNameTag = c.getBoolean("show-name-tag", true);
         viewRange = (float) c.getDouble("view-range", 1.0);
         interpolationTicks = Math.max(0, c.getInt("interpolation-ticks", 2));
+        armPivotY = (float) c.getDouble("arm-pivot-y", 0.0);
+        legPivotY = (float) c.getDouble("leg-pivot-y", 0.0);
     }
 }
