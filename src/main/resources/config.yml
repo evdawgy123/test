@@ -12,6 +12,10 @@ part-spacing: 1024.0
 extra-head-roll-degrees: 180.0
 # Tilts the head forward (+) or back (-), in degrees, on top of where the player looks.
 extra-head-pitch-degrees: 0.0
+# Moves the head (blocks) relative to the body: x = toward its right, y = up, z = forward.
+head-offset-x: 0.0
+head-offset-y: 0.0
+head-offset-z: 0.0
 model-yaw-degrees: 0.0
 
 # Minecraft 26.3 shifts every part by this much (the player head's built-in offset). The plugin

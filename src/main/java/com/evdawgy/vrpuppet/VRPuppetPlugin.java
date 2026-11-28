@@ -215,6 +215,26 @@ public final class VRPuppetPlugin extends JavaPlugin implements Listener {
                 testPuppets.values().forEach(Puppet::remove);
                 sender.sendMessage(Component.text("Saved option " + n + ". Try /vrpuppet test.", NamedTextColor.GREEN));
             }
+            case "headoffset" -> {
+                if (args.length < 4) {
+                    sender.sendMessage(Component.text("Usage: /vrpuppet headoffset <x> <y> <z>  (blocks: x = right, y = up, z = forward)",
+                            NamedTextColor.YELLOW));
+                    return true;
+                }
+                try {
+                    getConfig().set("head-offset-x", Double.parseDouble(args[1]));
+                    getConfig().set("head-offset-y", Double.parseDouble(args[2]));
+                    getConfig().set("head-offset-z", Double.parseDouble(args[3]));
+                } catch (NumberFormatException e) {
+                    sender.sendMessage(Component.text("x y z must be numbers, e.g. /vrpuppet headoffset 0 -0.3 0",
+                            NamedTextColor.RED));
+                    return true;
+                }
+                saveConfig();
+                config = new PuppetConfig(getConfig());
+                sender.sendMessage(Component.text("Head offset set to " + args[1] + " " + args[2] + " " + args[3]
+                        + " (saved, applies live).", NamedTextColor.GREEN));
+            }
             case "set" -> {
                 if (args.length < 3) {
                     sender.sendMessage(Component.text("Usage: /vrpuppet set <config-key> <value>  e.g. /vrpuppet set extra-head-roll-degrees 0",

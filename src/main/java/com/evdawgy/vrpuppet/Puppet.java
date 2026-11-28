@@ -180,7 +180,12 @@ public class Puppet {
         // Flip around the middle of the head, not the neck: shift = look * (c - roll*c)
         Vector3f c = new Vector3f(0, cfg.headCenterY, 0);
         Vector3f flipShift = lookQ.transform(new Vector3f(c).sub(rollQ.transform(new Vector3f(c))));
-        place(Part.HEAD, neck, headQ, flipShift);
+        // Manual nudge from config (head-offset-x/y/z), in the body's frame: x = right, y = up, z = forward.
+        Vector3f nudge = new Vector3f(cfg.headOffsetX, cfg.headOffsetY, cfg.headOffsetZ);
+        Vector3f nudgeWorld = new Vector3f(right.toVector3f()).mul(nudge.x)
+                .add(0, nudge.y, 0)
+                .add(new Vector3f(forward.toVector3f()).mul(nudge.z));
+        place(Part.HEAD, neck, headQ, flipShift.add(nudgeWorld));
 
         // --- arms point from the shoulder to the controller
         Vector shoulderR = neck.clone().add(right.clone().multiply(cfg.shoulderOffset));

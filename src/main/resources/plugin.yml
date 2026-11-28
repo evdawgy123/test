@@ -8,7 +8,7 @@ softdepend: [Vivecraft-Spigot-Extension]
 commands:
   vrpuppet:
     description: VRPuppet admin and test commands
-    usage: /vrpuppet <test|calibrate|pick|set|reload|status>
+    usage: /vrpuppet <test|calibrate|pick|headoffset|set|reload|status>
     permission: vrpuppet.admin
 permissions:
   vrpuppet.admin:
