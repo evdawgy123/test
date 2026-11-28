@@ -1,57 +1,159 @@
 package com.evdawgy.egp;
 
+import com.evdawgy.egp.themepark.ThemePark;
+import com.evdawgy.egp.vr.VRPuppet;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.*;
+
 /** Evdawgy's Great Plugin: one plugin, switchable modules. */
 public final class EGPPlugin extends JavaPlugin {
+    public static EGPPlugin INSTANCE;
+
+    interface Cmd {
+        void run(Player p, String[] args);
+    }
+
+    private final Map<String, Cmd> cmds = new HashMap<>();
+    private final Map<String, Module> moduleCmds = new HashMap<>();
+    private final List<Module> modules = new ArrayList<>();
+
+    Coins coins;
+    Blocks blocks;
     Homes homes;
     Party party;
     MapArt mapArt;
     Phone phone;
+    Social social;
+    Mail mail;
+    Furniture furniture;
+    Economy economy;
+    Jobs jobs;
+    Memories memories;
+    Graves graves;
+    PhotoMode photo;
+    Arcade arcade;
+    Titles titles;
+    Pets pets;
+    Seasons seasons;
+    Holidays holidays;
+    Vehicles vehicles;
+    Gestures gestures;
+    Music music;
 
     @Override
     public void onEnable() {
+        INSTANCE = this;
         saveDefaultConfig();
         getConfig().options().copyDefaults(true);
         saveConfig();
         Items.init(this);
 
-        if (on("homes")) {
-            homes = new Homes(this);
-            getServer().getPluginManager().registerEvents(homes, this);
-        }
+        coins = new Coins(this);
+        blocks = new Blocks(this);
+        listen(blocks);
+        listen(new Core(this));
+
+        if (on("homes")) listen(homes = new Homes(this));
         if (on("party")) {
-            party = new Party(this);
-            getServer().getPluginManager().registerEvents(party, this);
-            Bukkit.getScheduler().runTaskTimer(this, party::tick, 20L, 20L);
+            listen(party = new Party(this));
+            every(20, party::tick);
         }
         if (on("mapart")) {
             mapArt = new MapArt(this);
             mapArt.loadAll();
+            cmd("mapart", mapArt::command);
+        }
+        if (on("friends")) listen(social = new Social(this));
+        if (on("mail")) listen(mail = new Mail(this));
+        if (on("furniture") || on("arcade")) listen(furniture = new Furniture(this));
+        if (on("economy")) {
+            listen(economy = new Economy(this));
+            listen(jobs = new Jobs(this));
+        }
+        if (on("memories")) listen(memories = new Memories(this));
+        if (on("graves")) listen(graves = new Graves(this));
+        if (on("photo")) listen(photo = new PhotoMode(this));
+        if (on("arcade")) listen(arcade = new Arcade(this));
+        if (on("titles")) listen(titles = new Titles(this));
+        if (on("pets")) listen(pets = new Pets(this));
+        if (on("seasons")) listen(seasons = new Seasons(this));
+        if (on("holidays")) listen(holidays = new Holidays(this));
+        if (on("vehicles")) listen(vehicles = new Vehicles(this));
+        if (on("vr")) {
+            listen(gestures = new Gestures(this));
+            module(new VRPuppet(this), "vrpuppet");
+        }
+        if (on("themepark")) module(new ThemePark(this), "coaster", "ride", "tickets");
+        if (on("media")) {
+            listen(music = new Music(this));
         }
         if (on("phone")) {
-            phone = new Phone(this);
-            getServer().getPluginManager().registerEvents(phone, this);
-            Items.registerPhoneRecipe(this);
+            Items.registerPhone();
+            listen(phone = new Phone(this));
         }
+        for (Player p : Bukkit.getOnlinePlayers()) p.discoverRecipes(Items.RECIPES);
         getLogger().info("Evdawgy's Great Plugin enabled.");
+    }
+
+    private void module(Module m, String... commands) {
+        try {
+            m.onEnable();
+            modules.add(m);
+            for (String c : commands) moduleCmds.put(c, m);
+        } catch (Throwable t) {
+            getLogger().severe("Module " + m.getClass().getSimpleName() + " failed to start: " + t);
+            t.printStackTrace();
+        }
     }
 
     @Override
     public void onDisable() {
+        for (Module m : modules) {
+            try {
+                m.onDisable();
+            } catch (Throwable t) {
+                getLogger().warning("Module shutdown error: " + t);
+            }
+        }
+        if (photo != null) photo.restoreAll();
+        if (social != null) social.cleanup();
+        if (vehicles != null) vehicles.save();
         if (homes != null) homes.save();
+        if (memories != null) memories.save();
+        if (economy != null) economy.save();
+        if (mail != null) mail.save();
+        if (titles != null) titles.save();
+        if (arcade != null) arcade.save();
+        if (graves != null) graves.save();
+        blocks.save();
+        coins.save();
         Items.unregisterRecipes();
     }
 
     boolean on(String module) {
         return getConfig().getBoolean("modules." + module, true);
+    }
+
+    void cmd(String name, Cmd c) {
+        cmds.put(name, c);
+    }
+
+    void listen(Listener l) {
+        getServer().getPluginManager().registerEvents(l, this);
+    }
+
+    void every(long ticks, Runnable r) {
+        Bukkit.getScheduler().runTaskTimer(this, r, ticks, ticks);
     }
 
     static void msg(CommandSender s, String text, NamedTextColor color) {
@@ -60,47 +162,80 @@ public final class EGPPlugin extends JavaPlugin {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, String @NotNull [] args) {
-        String name = command.getName().toLowerCase();
+        String name = command.getName().toLowerCase(Locale.ROOT);
+        Module m = moduleCmds.get(name);
+        if (m != null) return m.onCommand(sender, command, label, args);
         if (name.equals("egp")) {
-            String sub = args.length == 0 ? "" : args[0].toLowerCase();
-            if (sub.equals("reload")) {
-                reloadConfig();
-                msg(sender, "Config reloaded (module on/off changes need a restart).", NamedTextColor.GREEN);
-            } else if (sub.equals("givephone") && sender instanceof Player p) {
-                p.getInventory().addItem(Items.phone());
-                msg(sender, "Here's a Phone.", NamedTextColor.GREEN);
-            } else {
-                msg(sender, "Evdawgy's Great Plugin " + getPluginMeta().getVersion() + " - /egp reload, /egp givephone", NamedTextColor.GOLD);
-            }
+            admin(sender, args);
             return true;
         }
         if (!(sender instanceof Player p)) {
             msg(sender, "Players only.", NamedTextColor.RED);
             return true;
         }
-        switch (name) {
-            case "mapart" -> {
-                if (mapArt == null) return off(p);
-                mapArt.command(p, args);
-            }
-            case "phone" -> {
-                if (phone == null) return off(p);
-                if (!Items.hasPhone(p)) {
-                    msg(p, "You need a Phone. Craft one: copper ingots around a glass pane and redstone (check your recipe book).", NamedTextColor.YELLOW);
-                } else {
-                    phone.openHome(p);
-                }
-            }
-            default -> {
-                if (homes == null) return off(p);
-                homes.command(p, name, args);
-            }
+        Cmd c = cmds.get(name);
+        if (c == null) {
+            msg(p, "That feature is turned off on this server.", NamedTextColor.RED);
+            return true;
+        }
+        try {
+            c.run(p, args);
+        } catch (Exception e) {
+            msg(p, "Something went wrong: " + e.getMessage(), NamedTextColor.RED);
+            getLogger().warning("/" + name + " error: " + e);
+            e.printStackTrace();
         }
         return true;
     }
 
-    private boolean off(Player p) {
-        msg(p, "That feature is turned off on this server.", NamedTextColor.RED);
-        return true;
+    private void admin(CommandSender sender, String[] args) {
+        String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "reload" -> {
+                reloadConfig();
+                for (Module m : modules) m.reloadConfig();
+                msg(sender, "Config reloaded (turning modules on/off needs a restart).", NamedTextColor.GREEN);
+            }
+            case "give" -> {
+                if (!(sender instanceof Player p)) return;
+                if (args.length < 2 || !Items.DEFS.containsKey(args[1])) {
+                    msg(sender, "Items: " + String.join(", ", Items.DEFS.keySet()), NamedTextColor.YELLOW);
+                    return;
+                }
+                int n = args.length > 2 ? (int) Util.parseLong(args[2], 1) : 1;
+                Util.give(p, Items.make(args[1], Math.max(1, n)));
+            }
+            case "givephone" -> {
+                if (sender instanceof Player p && phone != null) Util.give(p, Items.phone());
+            }
+            case "coins" -> {
+                if (args.length < 3) {
+                    msg(sender, "/egp coins <player> <amount> (negative takes)", NamedTextColor.YELLOW);
+                    return;
+                }
+                OfflinePlayer t = Bukkit.getOfflinePlayerIfCached(args[1]);
+                if (t == null) {
+                    msg(sender, "Unknown player.", NamedTextColor.RED);
+                    return;
+                }
+                coins.add(t.getUniqueId(), Util.parseLong(args[2], 0));
+                msg(sender, t.getName() + " now has " + coins.get(t.getUniqueId()) + " coins.", NamedTextColor.GREEN);
+            }
+            case "title" -> {
+                if (titles == null || args.length < 3) {
+                    msg(sender, "/egp title <player> <title text>", NamedTextColor.YELLOW);
+                    return;
+                }
+                OfflinePlayer t = Bukkit.getOfflinePlayerIfCached(args[1]);
+                if (t == null) return;
+                titles.grant(t.getUniqueId(), Util.join(args, 2));
+                msg(sender, "Gave " + t.getName() + " the title " + Util.join(args, 2), NamedTextColor.GREEN);
+            }
+            case "recipes" -> {
+                for (String h : Items.RECIPE_HELP) msg(sender, h, NamedTextColor.GRAY);
+            }
+            default -> msg(sender, "Evdawgy's Great Plugin " + getPluginMeta().getVersion()
+                    + " - /egp reload | give <item> [n] | givephone | coins <player> <n> | title <player> <text> | recipes", NamedTextColor.GOLD);
+        }
     }
 }

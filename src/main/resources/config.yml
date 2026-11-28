@@ -1,32 +1,82 @@
 # Evdawgy's Great Plugin
-# Turn whole modules on or off (restart after changing).
+# Turn whole modules on/off (needs a restart).
 modules:
   phone: true
   homes: true
   party: true
   mapart: true
+  friends: true      # sit/lay, hugs, high-fives, gifts, carrying, chat bubbles
+  mail: true         # mailboxes and doorbells
+  furniture: true    # furniture and guestbooks
+  economy: true      # shops, bounties, bets, favors, jobs
+  memories: true     # hall of fame, timeline, time capsules, friendship stats
+  graves: true
+  photo: true
+  arcade: true
+  titles: true
+  pets: true
+  seasons: true
+  holidays: true
+  vehicles: true
+  vr: true           # VR player models (VRPuppet) and VR gestures - needs Vivecraft-Spigot-Extension
+  themepark: true    # coasters, flat rides, tickets
+  media: true        # radios and custom music discs - needs OpenAudioMc
 
 homes:
   max-homes: 3
-  # Seconds between teleports (homes, tpa, back, spawn). 0 = no cooldown.
   cooldown: 30
-  # What a teleport costs: none, or ender_pearl (1 per teleport).
+  # "none" or "ender_pearl" (costs one pearl per teleport)
   cost: none
-  # Seconds before a /tpa request expires.
   request-timeout: 60
 
 party:
-  # Players within this many blocks of each other are automatically partied.
   range: 16
-  # Extra XP per nearby friend (0.10 = +10%), and the most bonus allowed.
   bonus-per-friend: 0.10
   max-bonus: 0.30
 
 mapart:
-  # Biggest picture in maps (width x height).
   max-width: 8
   max-height: 8
-  # Smoother colours (recommended for photos).
   dithering: true
-  # Biggest image download in MB.
   max-download-mb: 20
+
+friends:
+  sit-on-stairs: true
+  # Raise/lower where you sit (blocks) if sitting looks too high or low
+  seat-offset: 0.05
+  chat-bubbles: true
+  chat-bubble-seconds: 6
+
+mail:
+  # Let players open their mail anywhere with /mail open (otherwise only at a Mailbox)
+  open-anywhere: false
+
+jobs:
+  max-jobs: 2
+  pay-multiplier: 1.0
+  builder-per-block: 0.05
+  builder-max-per-minute: 3
+
+graves:
+  # Anyone can loot a grave this many minutes after death (0 = only the owner, ever)
+  public-after-minutes: 30
+
+photo:
+  radius: 48
+
+arcade:
+  slots-cost: 5
+
+seasons:
+  days-per-season: 7
+
+vehicles:
+  need-fuel: true
+  seconds-per-coal: 90
+  car-speed: 12
+  helicopter-speed: 16
+  # Moves the car/helicopter model up/down if it floats or sinks
+  seat-height: 0.875
+
+media:
+  radio-radius: 24

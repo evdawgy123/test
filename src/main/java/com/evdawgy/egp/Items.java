@@ -2,71 +2,139 @@ package com.evdawgy.egp;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Tag;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.RecipeChoice;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
-/** Custom items: tagged paper wearing a vanilla model, so they can't be used as vanilla items. */
+/**
+ * Custom items. Most are tagged paper wearing a vanilla model (so they can't be used as the vanilla item);
+ * block-like ones (mailbox, shop...) are the real block with a tag so they can be placed.
+ */
 final class Items {
+    record Def(String id, Material base, String name, NamedTextColor color, String model, int stack, String[] lore) {}
+
     static NamespacedKey KEY;
+    static EGPPlugin plugin;
+    static final Map<String, Def> DEFS = new LinkedHashMap<>();
     static final List<NamespacedKey> RECIPES = new ArrayList<>();
+    static final List<String> RECIPE_HELP = new ArrayList<>();
 
     private Items() {}
 
-    static void init(EGPPlugin plugin) {
-        KEY = new NamespacedKey(plugin, "item");
+    static void init(EGPPlugin p) {
+        plugin = p;
+        KEY = new NamespacedKey(p, "item");
     }
 
-    static ItemStack phone() {
-        ItemStack stack = new ItemStack(Material.PAPER);
-        ItemMeta meta = stack.getItemMeta();
-        meta.displayName(Component.text("Phone", NamedTextColor.AQUA).decoration(TextDecoration.ITALIC, false));
-        meta.lore(List.of(
-                Component.text("Right-click to open: Homes, Friends, Party, Map Art", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
-        meta.setItemModel(NamespacedKey.minecraft("recovery_compass"));
-        meta.setMaxStackSize(1);
-        meta.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, "phone");
-        stack.setItemMeta(meta);
-        return stack;
+    /** A paper-based item that looks like {@code model}. */
+    static void def(String id, String name, NamedTextColor color, String model, int stack, String... lore) {
+        DEFS.put(id, new Def(id, Material.PAPER, name, color, model, stack, lore));
     }
 
-    static boolean isPhone(ItemStack s) {
-        if (s == null || s.getType() != Material.PAPER || !s.hasItemMeta()) return false;
-        return "phone".equals(s.getItemMeta().getPersistentDataContainer().get(KEY, PersistentDataType.STRING));
+    /** A real, placeable block item. */
+    static void block(String id, Material base, String name, NamedTextColor color, String... lore) {
+        DEFS.put(id, new Def(id, base, name, color, null, 64, lore));
+    }
+
+    static ItemStack make(String id, int amount) {
+        Def d = DEFS.get(id);
+        if (d == null) throw new IllegalArgumentException("Unknown item " + id);
+        ItemStack s = new ItemStack(d.base, amount);
+        ItemMeta meta = s.getItemMeta();
+        meta.displayName(Util.text(d.name, d.color));
+        List<Component> lore = new ArrayList<>();
+        for (String l : d.lore) lore.add(Util.text(l, NamedTextColor.GRAY));
+        lore.add(Util.text("Evdawgy's Great Plugin", NamedTextColor.DARK_PURPLE));
+        meta.lore(lore);
+        if (d.model != null) meta.setItemModel(NamespacedKey.fromString(d.model));
+        if (d.stack != 64) meta.setMaxStackSize(d.stack);
+        meta.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, d.id);
+        s.setItemMeta(meta);
+        return s;
+    }
+
+    static String id(ItemStack s) {
+        if (s == null || s.getType().isAir() || !s.hasItemMeta()) return null;
+        return s.getItemMeta().getPersistentDataContainer().get(KEY, PersistentDataType.STRING);
+    }
+
+    static boolean is(ItemStack s, String id) {
+        return id.equals(id(s));
     }
 
     static boolean isCustom(ItemStack s) {
-        return s != null && s.getType() == Material.PAPER && s.hasItemMeta()
-                && s.getItemMeta().getPersistentDataContainer().has(KEY, PersistentDataType.STRING);
+        return id(s) != null;
     }
 
-    static boolean hasPhone(Player p) {
-        for (ItemStack s : p.getInventory().getContents()) if (isPhone(s)) return true;
-        return false;
+    static int count(Player p, String id) {
+        int n = 0;
+        for (ItemStack s : p.getInventory().getContents()) if (is(s, id)) n += s.getAmount();
+        return n;
     }
 
-    static void registerPhoneRecipe(EGPPlugin plugin) {
-        ShapedRecipe r = new ShapedRecipe(new NamespacedKey(plugin, "phone"), phone());
-        r.shape("CGC", "CRC", "CCC");
-        r.setIngredient('C', Material.COPPER_INGOT);
-        r.setIngredient('G', Material.GLASS_PANE);
-        r.setIngredient('R', Material.REDSTONE);
+    static boolean take(Player p, String id, int amount) {
+        if (p.getGameMode() == org.bukkit.GameMode.CREATIVE) return true;
+        if (count(p, id) < amount) return false;
+        for (ItemStack s : p.getInventory().getContents()) {
+            if (amount <= 0) break;
+            if (!is(s, id)) continue;
+            int t = Math.min(amount, s.getAmount());
+            s.setAmount(s.getAmount() - t);
+            amount -= t;
+        }
+        return true;
+    }
+
+    /** Shaped recipe. Ingredients: char then Material, Tag&lt;Material&gt; or a custom item id. */
+    @SuppressWarnings("unchecked")
+    static void recipe(String id, int amount, String[] shape, String help, Object... ing) {
+        NamespacedKey key = new NamespacedKey(plugin, id);
+        ShapedRecipe r = new ShapedRecipe(key, make(id, amount));
+        r.shape(shape);
+        for (int i = 0; i < ing.length; i += 2) {
+            char c = (Character) ing[i];
+            Object o = ing[i + 1];
+            if (o instanceof Material m) r.setIngredient(c, m);
+            else if (o instanceof Tag<?> t) r.setIngredient(c, new RecipeChoice.MaterialChoice((Tag<Material>) t));
+            else if (o instanceof String custom) r.setIngredient(c, new RecipeChoice.ExactChoice(make(custom, 1)));
+        }
+        Bukkit.removeRecipe(key);
         Bukkit.addRecipe(r);
-        RECIPES.add(r.getKey());
-        for (Player p : Bukkit.getOnlinePlayers()) p.discoverRecipes(RECIPES);
+        RECIPES.add(key);
+        RECIPE_HELP.add(DEFS.get(id).name + ": " + help);
     }
 
     static void unregisterRecipes() {
         for (NamespacedKey k : RECIPES) Bukkit.removeRecipe(k);
         RECIPES.clear();
+    }
+
+    // Phone ------------------------------------------------------------------
+
+    static void registerPhone() {
+        def("phone", "Phone", NamedTextColor.AQUA, "minecraft:recovery_compass", 1, "Right-click to open your apps");
+        recipe("phone", 1, new String[]{"CGC", "CRC", "CCC"}, "copper ingots around a glass pane (top) and redstone (middle)",
+                'C', Material.COPPER_INGOT, 'G', Material.GLASS_PANE, 'R', Material.REDSTONE);
+    }
+
+    static ItemStack phone() {
+        return make("phone", 1);
+    }
+
+    static boolean isPhone(ItemStack s) {
+        return is(s, "phone");
+    }
+
+    static boolean hasPhone(Player p) {
+        return p.getGameMode() == org.bukkit.GameMode.CREATIVE || count(p, "phone") > 0;
     }
 }

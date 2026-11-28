@@ -36,6 +36,9 @@ final class Homes implements Listener {
     Homes(EGPPlugin plugin) {
         this.plugin = plugin;
         load();
+        for (String c : new String[]{"sethome", "home", "homes", "delhome", "tpa", "tpahere", "tpaccept", "tpdeny", "back", "spawn"}) {
+            plugin.cmd(c, (p, a) -> command(p, c, a));
+        }
     }
 
     // ------------------------------------------------------------------ storage

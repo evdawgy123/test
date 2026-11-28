@@ -1,0 +1,56 @@
+# VRPuppet - shows VR players to non-VR players as a posed, skinned player model.
+# Needs Vivecraft-Spigot-Extension on the server, and the VRPuppet resource pack
+# sent to players (set resource-pack= in server.properties).
+
+# How far below the real position each body part is stored (the resource pack's shader
+# moves it back up and swaps in the right piece of skin). Don't change unless you change the pack.
+part-spacing: 1024.0
+
+# Rotation fixes, only if something looks wrong (the v5 resource pack already fixes the 26.3 head flip).
+# extra-head-roll-degrees: spins the head around its facing axis (180 = upside down).
+# model-yaw-degrees: turns every part; set 180 if the whole body faces backwards.
+extra-head-roll-degrees: 180.0
+# Tilts the head forward (+) or back (-), in degrees, on top of where the player looks.
+extra-head-pitch-degrees: 180.0
+# Moves the head (blocks) relative to the body: x = toward its right, y = up, z = forward.
+head-offset-x: 0.0
+head-offset-y: 0.45
+head-offset-z: 0.0
+model-yaw-degrees: 0.0
+# Turns the torso, arms and legs only (not the head). 180 = they were facing backwards.
+body-yaw-degrees: 180.0
+
+# Minecraft 26.3 shifts every part by this much (the player head's built-in offset). The plugin
+# cancels it so parts rotate around their joints. If parts drift apart when they turn, tweak these.
+model-offset-x: 0.5
+model-offset-y: 0.0
+model-offset-z: 0.5
+# Set true if the arm models hang upward from the shoulder in this Minecraft version.
+arm-model-points-up: false
+# Height of the head's middle above the neck; the head flip happens around this point.
+head-center-y: 0.234
+
+# Where each limb rotates around, relative to its joint (blocks, in the limb's own frame).
+# If a raised arm floats away from the shoulder, adjust arm-pivot-y (try -0.4 / 0.4).
+arm-pivot-y: 0.0
+leg-pivot-y: 0.0
+
+# Body proportions in blocks, measured from the player's feet.
+neck-height: 1.45
+hip-height: 0.75
+shoulder-offset: 0.3125
+hip-offset: 0.125
+
+# How far the head may turn before the body turns to follow (degrees).
+body-follow-angle: 35.0
+
+# Show the item each hand is holding, floating at the controller.
+show-held-items: true
+# Show a name tag above the model (the real player and their name tag are hidden from non-VR players).
+show-name-tag: true
+
+# Display entity view distance multiplier (1.0 = about 64 blocks).
+view-range: 1.0
+
+# Smoothing between server ticks (ticks). 2 is smooth without much lag.
+interpolation-ticks: 2

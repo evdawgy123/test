@@ -1,0 +1,34 @@
+# ThemePark - survival roller coasters (stage 1+2)
+
+coaster:
+  # Track pieces used per block of track length.
+  track-per-block: 1
+  # Most points a plan can have, and the furthest apart two points can be (blocks).
+  max-points: 64
+  max-point-distance: 24
+  # Max cars per train.
+  max-cars: 6
+  # Station launch speed in blocks per second, and how far the launch pushes.
+  launch-speed: 14
+  launch-length: 10
+  # Physics: gravity (blocks/s^2) and air drag. Lower drag = faster rides.
+  gravity: 24
+  drag: 0.0025
+  # Top speed limit in blocks per second.
+  max-speed: 40
+  # Stage 3 track parts (blocks per second)
+  lift-speed: 5
+  boost-speed: 24
+  brake-speed: 4
+
+tickets:
+  # Coins for one ticket with /tickets buy
+  buy-price: 3
+  # Coins the ride owner gets for each ticket a rider uses
+  owner-coins-per-ticket: 2
+
+flat-rides:
+  # Seconds the ride waits after the first rider gets on
+  countdown: 8
+  # How long a carousel ride lasts (seconds)
+  carousel-length: 25

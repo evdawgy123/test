@@ -3,44 +3,151 @@ version: '${version}'
 main: com.evdawgy.egp.EGPPlugin
 api-version: '26.1'
 author: evdawgy
-description: Evdawgy's Great Plugin - homes & teleports, the Phone, friend parties, map art and more.
+description: Evdawgy's Great Plugin - friends, homes, the Phone, economy, theme park, vehicles, memories and more.
+softdepend: [Vivecraft-Spigot-Extension, OpenAudioMc]
 commands:
   egp:
-    description: Evdawgy's Great Plugin admin
-    usage: /egp <reload|givephone>
+    description: "Evdawgy's Great Plugin admin"
+    usage: "/egp <reload|give|givephone|coins|title|recipes>"
     permission: egp.admin
   sethome:
-    description: Save a home where you stand
-    usage: /sethome [name]
+    description: "Save a home where you stand"
+    usage: "/sethome [name]"
   home:
-    description: Teleport to a home
-    usage: /home [name]
+    description: "Teleport to a home"
+    usage: "/home [name]"
   homes:
-    description: List your homes
+    description: "List your homes"
+    usage: "/homes"
   delhome:
-    description: Delete a home
-    usage: /delhome <name>
+    description: "Delete a home"
+    usage: "/delhome <name>"
   tpa:
-    description: Ask to teleport to a player
-    usage: /tpa <player>
+    description: "Ask to teleport to a player"
+    usage: "/tpa <player>"
   tpahere:
-    description: Ask a player to teleport to you
-    usage: /tpahere <player>
+    description: "Ask a player to teleport to you"
+    usage: "/tpahere <player>"
   tpaccept:
-    description: Accept a teleport request
-    usage: /tpaccept [player]
+    description: "Accept a teleport request"
+    usage: "/tpaccept [player]"
   tpdeny:
-    description: Deny a teleport request
-    usage: /tpdeny [player]
+    description: "Deny a teleport request"
+    usage: "/tpdeny [player]"
   back:
-    description: Go back to where you were before your last teleport or death
+    description: "Go back to your last spot"
+    usage: "/back"
   spawn:
-    description: Teleport to spawn
+    description: "Teleport to spawn"
+    usage: "/spawn"
   mapart:
-    description: Turn an image into map art (uses empty maps)
-    usage: /mapart <image link> <width> <height>
+    description: "Turn an image into map art"
+    usage: "/mapart <image link> <width> <height>"
   phone:
-    description: Open your Phone
+    description: "Open your Phone"
+    usage: "/phone"
+  coins:
+    description: "See your coins"
+    usage: "/coins [top]"
+    aliases: [balance, bal]
+  pay:
+    description: "Give coins to a player"
+    usage: "/pay <player> <amount>"
+  sit:
+    description: "Sit down"
+    usage: "/sit"
+  lay:
+    description: "Lay down"
+    usage: "/lay"
+  hug:
+    description: "Hug a friend"
+    usage: "/hug <player>"
+  highfive:
+    description: "High-five a friend"
+    usage: "/highfive <player>"
+  gift:
+    description: "Wrap the item in your hand as a gift"
+    usage: "/gift <player>"
+  carry:
+    description: "Carry a friend"
+    usage: "/carry <player|accept|drop>"
+  mail:
+    description: "Send a letter"
+    usage: "/mail <player> <message>"
+  shop:
+    description: "Set up your shop"
+    usage: "/shop set <price>"
+  bounty:
+    description: "Post or list bounties"
+    usage: "/bounty [player] [coins]"
+  bet:
+    description: "Bet coins with a friend"
+    usage: "/bet <player> <coins> <what>"
+  favor:
+    description: "The favors board"
+    usage: "/favor [post|take|done|cancel]"
+    aliases: [favors]
+  jobs:
+    description: "Pick jobs that pay coins"
+    usage: "/jobs [join|leave] [job]"
+  timeline:
+    description: "The server timeline"
+    usage: "/timeline [page|add <memory>]"
+  halloffame:
+    description: "Server leaderboards"
+    usage: "/halloffame"
+    aliases: [hof]
+  friendstats:
+    description: "Friendship stats"
+    usage: "/friendstats [player]"
+  capsule:
+    description: "Seal a time capsule"
+    usage: "/capsule seal <days>"
+  graves:
+    description: "List your graves"
+    usage: "/graves"
+  photo:
+    description: "Photo mode"
+    usage: "/photo"
+  arcade:
+    description: "Open the arcade (admins)"
+    usage: "/arcade"
+  titles:
+    description: "Pick a title"
+    usage: "/titles [set <title>|off]"
+    aliases: [mytitle]
+  pet:
+    description: "Your pet"
+    usage: "/pet <name|stay|follow|call|release>"
+  season:
+    description: "Current season"
+    usage: "/season"
+  present:
+    description: "Daily Christmas present"
+    usage: "/present"
+  radio:
+    description: "Set a radio's stream"
+    usage: "/radio <link|off>"
+  disc:
+    description: "Burn a custom music disc"
+    usage: "/disc burn <link> <name>"
+  coaster:
+    description: "Roller coaster info and sharing"
+    usage: "/coaster <info|trust|untrust|name|price|recipes>"
+  ride:
+    description: "Flat ride info and price"
+    usage: "/ride [price <tickets>]"
+  tickets:
+    description: "Buy ride tickets"
+    usage: "/tickets buy <n>"
+  vrpuppet:
+    description: "VRPuppet admin and test commands"
+    usage: "/vrpuppet <test|calibrate|pick|headoffset|set|reload|status>"
+    permission: vrpuppet.admin
 permissions:
   egp.admin:
+    default: op
+  vrpuppet.admin:
+    default: op
+  themepark.admin:
     default: op
