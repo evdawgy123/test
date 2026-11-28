@@ -17,6 +17,7 @@ public final class PuppetConfig {
     final int interpolationTicks;
     final float armPivotY;
     final float headCenterY;
+    final boolean armUp;
     final float modelOffsetX;
     final float modelOffsetY;
     final float modelOffsetZ;
@@ -37,6 +38,7 @@ public final class PuppetConfig {
         interpolationTicks = Math.max(0, c.getInt("interpolation-ticks", 2));
         armPivotY = (float) c.getDouble("arm-pivot-y", 0.0);
         headCenterY = (float) c.getDouble("head-center-y", 0.234);
+        armUp = c.getBoolean("arm-model-points-up", false);
         modelOffsetX = (float) c.getDouble("model-offset-x", 0.5);
         modelOffsetY = (float) c.getDouble("model-offset-y", 0.0);
         modelOffsetZ = (float) c.getDouble("model-offset-z", 0.5);

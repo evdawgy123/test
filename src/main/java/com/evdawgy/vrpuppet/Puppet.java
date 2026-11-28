@@ -51,6 +51,11 @@ public class Puppet {
     private ItemDisplay heldLeft;
     private TextDisplay nameTag;
 
+    // Calibration overrides (null = use config)
+    Vector3f offsetOverride;
+    Boolean armUpOverride;
+    String label;
+
     private float bodyYaw = Float.NaN;
     private double walkPhase;
     private Vector lastFeet;
@@ -95,9 +100,9 @@ public class Puppet {
             heldRight = world.spawn(base, ItemDisplay.class, d -> setupDisplay(d, new ItemStack(Material.AIR)));
             heldLeft = world.spawn(base, ItemDisplay.class, d -> setupDisplay(d, new ItemStack(Material.AIR)));
         }
-        if (plugin.cfg().showNameTag) {
+        if (plugin.cfg().showNameTag || label != null) {
             nameTag = world.spawn(base, TextDisplay.class, t -> {
-                t.text(Component.text(skinOwner.getName()));
+                t.text(Component.text(label != null ? label : skinOwner.getName()));
                 t.setBillboard(Display.Billboard.CENTER);
                 t.setPersistent(false);
                 t.setTeleportDuration(plugin.cfg().interpolationTicks);
@@ -180,8 +185,9 @@ public class Puppet {
         // --- arms point from the shoulder to the controller
         Vector shoulderR = neck.clone().add(right.clone().multiply(cfg.shoulderOffset));
         Vector shoulderL = neck.clone().add(right.clone().multiply(-cfg.shoulderOffset));
-        Quaternionf armR = armRotation(shoulderR, pose.rightHand().toVector(), yawQ);
-        Quaternionf armL = armRotation(shoulderL, pose.leftHand().toVector(), yawQ);
+        boolean armUp = armUpOverride != null ? armUpOverride : cfg.armUp;
+        Quaternionf armR = armRotation(shoulderR, pose.rightHand().toVector(), yawQ, armUp);
+        Quaternionf armL = armRotation(shoulderL, pose.leftHand().toVector(), yawQ, armUp);
         place(Part.RIGHT_ARM, shoulderR, armR);
         place(Part.LEFT_ARM, shoulderL, armL);
 
@@ -210,13 +216,15 @@ public class Puppet {
         return Math.sqrt(v.getX() * v.getX() + v.getZ() * v.getZ());
     }
 
-    private static Quaternionf armRotation(Vector shoulder, Vector hand, Quaternionf yawQ) {
+    private static final Vector3f UP = new Vector3f(0, 1, 0);
+
+    private static Quaternionf armRotation(Vector shoulder, Vector hand, Quaternionf yawQ, boolean armUp) {
         Vector d = hand.clone().subtract(shoulder);
         if (d.lengthSquared() < 1e-4) return new Quaternionf(yawQ);
         d.normalize();
         Vector3f dir = new Vector3f((float) d.getX(), (float) d.getY(), (float) d.getZ());
         // Turn the body-facing arm (hanging straight down) so it points at the hand.
-        return new Quaternionf().rotationTo(DOWN, dir).mul(yawQ);
+        return new Quaternionf().rotationTo(armUp ? UP : DOWN, dir).mul(yawQ);
     }
 
     private void place(Part part, Vector joint, Quaternionf rotation) {
@@ -235,7 +243,8 @@ public class Puppet {
         // 26.3 applies the player head's built-in half-block offset OUTSIDE the part's own
         // positioning, so every part sits at origin + modelOffset. Rotating the offset with the
         // part is what scattered them; cancel it with translation = -rotation * offset.
-        Vector3f offset = new Vector3f(cfg.modelOffsetX, cfg.modelOffsetY, cfg.modelOffsetZ);
+        Vector3f offset = offsetOverride != null ? new Vector3f(offsetOverride)
+                : new Vector3f(cfg.modelOffsetX, cfg.modelOffsetY, cfg.modelOffsetZ);
         Vector3f translation = rotation.transform(new Vector3f(offset)).negate();
 
         // Optional extra pivot for limbs (config arm-pivot-y / leg-pivot-y; normally 0).

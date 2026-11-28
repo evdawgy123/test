@@ -17,6 +17,8 @@ model-yaw-degrees: 0.0
 model-offset-x: 0.5
 model-offset-y: 0.0
 model-offset-z: 0.5
+# Set true if the arm models hang upward from the shoulder in this Minecraft version.
+arm-model-points-up: false
 # Height of the head's middle above the neck; the head flip happens around this point.
 head-center-y: 0.234
 

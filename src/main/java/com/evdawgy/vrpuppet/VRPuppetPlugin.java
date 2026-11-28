@@ -22,6 +22,15 @@ public final class VRPuppetPlugin extends JavaPlugin implements Listener {
     /** Test puppets (/vrpuppet test), keyed by the player who made them. */
     private final Map<UUID, Puppet> testPuppets = new HashMap<>();
     private final Map<UUID, Location> testAnchors = new HashMap<>();
+    /** Calibration copies: several test puppets side by side, each trying a different correction. */
+    private final List<Puppet> calibPuppets = new ArrayList<>();
+    private final List<Location> calibAnchors = new ArrayList<>();
+    private UUID calibOwner;
+
+    /** {offsetX, offsetZ, armUp(0/1)} for calibration options 1..8 */
+    private static final float[][] CALIB = {
+            {0f, 0f, 0}, {0f, 0f, 1}, {0.5f, 0.5f, 0}, {0.5f, 0.5f, 1},
+            {-0.5f, -0.5f, 0}, {-0.5f, -0.5f, 1}, {0.5f, -0.5f, 0}, {-0.5f, 0.5f, 0}};
 
     private PuppetConfig config;
     private Visibility visibility;
@@ -47,6 +56,7 @@ public final class VRPuppetPlugin extends JavaPlugin implements Listener {
     public void onDisable() {
         vrPuppets.values().forEach(Puppet::remove);
         testPuppets.values().forEach(Puppet::remove);
+        clearCalibration();
         vrPuppets.clear();
         testPuppets.clear();
         if (visibility != null) visibility.showAll();
@@ -61,7 +71,7 @@ public final class VRPuppetPlugin extends JavaPlugin implements Listener {
     }
 
     boolean isTestPuppet(Puppet p) {
-        return testPuppets.containsValue(p);
+        return testPuppets.containsValue(p) || calibPuppets.contains(p);
     }
 
     boolean hasLivePuppet(Player p) {
@@ -72,6 +82,7 @@ public final class VRPuppetPlugin extends JavaPlugin implements Listener {
     Collection<Puppet> allPuppets() {
         List<Puppet> all = new ArrayList<>(vrPuppets.values());
         all.addAll(testPuppets.values());
+        all.addAll(calibPuppets);
         return all;
     }
 
@@ -93,7 +104,24 @@ public final class VRPuppetPlugin extends JavaPlugin implements Listener {
                 test.update(player, PoseSources.test(player, anchor, tick));
             }
         }
+        if (calibOwner != null) {
+            Player owner = Bukkit.getPlayer(calibOwner);
+            if (owner == null) {
+                clearCalibration();
+            } else {
+                for (int i = 0; i < calibPuppets.size(); i++) {
+                    calibPuppets.get(i).update(owner, PoseSources.test(owner, calibAnchors.get(i), tick));
+                }
+            }
+        }
         if (tick % 5 == 0) visibility.refresh();
+    }
+
+    private void clearCalibration() {
+        calibPuppets.forEach(Puppet::remove);
+        calibPuppets.clear();
+        calibAnchors.clear();
+        calibOwner = null;
     }
 
     @EventHandler
@@ -136,6 +164,56 @@ public final class VRPuppetPlugin extends JavaPlugin implements Listener {
                             + "points where you look and its left arm waves. Run /vrpuppet test again to remove it.",
                             NamedTextColor.GREEN));
                 }
+            }
+            case "calibrate" -> {
+                if (!(sender instanceof Player player)) return true;
+                if (calibOwner != null) {
+                    clearCalibration();
+                    player.sendMessage(Component.text("Calibration copies removed.", NamedTextColor.YELLOW));
+                    return true;
+                }
+                calibOwner = player.getUniqueId();
+                Location base = player.getLocation();
+                float yaw = base.getYaw();
+                org.bukkit.util.Vector fwd = PoseSources.dir(yaw, 0);
+                org.bukkit.util.Vector side = new org.bukkit.util.Vector(-fwd.getZ(), 0, fwd.getX());
+                for (int i = 0; i < CALIB.length; i++) {
+                    Location a = base.clone().add(fwd.clone().multiply(5)).add(side.clone().multiply((i - 3.5) * 2.0));
+                    a.setYaw(PoseSources.wrap(yaw + 180f));
+                    a.setPitch(0);
+                    Puppet p = new Puppet(this, player);
+                    p.offsetOverride = new org.joml.Vector3f(CALIB[i][0], 0, CALIB[i][1]);
+                    p.armUpOverride = CALIB[i][2] > 0.5f;
+                    p.label = String.valueOf(i + 1);
+                    calibPuppets.add(p);
+                    calibAnchors.add(a);
+                }
+                player.sendMessage(Component.text("8 numbered copies spawned 5 blocks ahead. Look straight at them, "
+                        + "find the one whose head sits on its neck and whose right arm points at you from the "
+                        + "shoulder, then run /vrpuppet pick <number>.", NamedTextColor.GREEN));
+            }
+            case "pick" -> {
+                int n;
+                try {
+                    n = Integer.parseInt(args.length > 1 ? args[1] : "");
+                } catch (NumberFormatException e) {
+                    n = -1;
+                }
+                if (n < 1 || n > CALIB.length) {
+                    sender.sendMessage(Component.text("Usage: /vrpuppet pick <1-8>", NamedTextColor.YELLOW));
+                    return true;
+                }
+                float[] c = CALIB[n - 1];
+                getConfig().set("model-offset-x", (double) c[0]);
+                getConfig().set("model-offset-y", 0.0);
+                getConfig().set("model-offset-z", (double) c[1]);
+                getConfig().set("arm-model-points-up", c[2] > 0.5f);
+                saveConfig();
+                config = new PuppetConfig(getConfig());
+                clearCalibration();
+                vrPuppets.values().forEach(Puppet::remove);
+                testPuppets.values().forEach(Puppet::remove);
+                sender.sendMessage(Component.text("Saved option " + n + ". Try /vrpuppet test.", NamedTextColor.GREEN));
             }
             case "set" -> {
                 if (args.length < 3) {
