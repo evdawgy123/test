@@ -27,6 +27,8 @@ final class Items {
     static final Map<String, Def> DEFS = new LinkedHashMap<>();
     static final List<NamespacedKey> RECIPES = new ArrayList<>();
     static final List<String> RECIPE_HELP = new ArrayList<>();
+    /** Extra changes applied when an item is made (armor colours, stats...). */
+    static final Map<String, java.util.function.Consumer<ItemMeta>> META = new HashMap<>();
 
     private Items() {}
 
@@ -38,6 +40,11 @@ final class Items {
     /** A paper-based item that looks like {@code model}. */
     static void def(String id, String name, NamedTextColor color, String model, int stack, String... lore) {
         DEFS.put(id, new Def(id, Material.PAPER, name, color, model, stack, lore));
+    }
+
+    /** Any base material, optionally wearing another item's look. */
+    static void full(String id, Material base, String model, String name, NamedTextColor color, int stack, String... lore) {
+        DEFS.put(id, new Def(id, base, name, color, model, stack, lore));
     }
 
     /** A real, placeable block item. */
@@ -58,6 +65,8 @@ final class Items {
         if (d.model != null) meta.setItemModel(NamespacedKey.fromString(d.model));
         if (d.stack != 64) meta.setMaxStackSize(d.stack);
         meta.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, d.id);
+        java.util.function.Consumer<ItemMeta> extra = META.get(d.id);
+        if (extra != null) extra.accept(meta);
         s.setItemMeta(meta);
         return s;
     }

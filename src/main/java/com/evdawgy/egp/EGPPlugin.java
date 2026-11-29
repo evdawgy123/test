@@ -49,6 +49,9 @@ public final class EGPPlugin extends JavaPlugin {
     Vehicles vehicles;
     Gestures gestures;
     Music music;
+    Dimensions dimensions;
+    DimItems dimItems;
+    Bosses bosses;
 
     @Override
     public void onEnable() {
@@ -105,6 +108,16 @@ public final class EGPPlugin extends JavaPlugin {
         if (on("media")) {
             listen(music = new Music(this));
         }
+        if (on("dimensions")) {
+            try {
+                listen(bosses = new Bosses(this));
+                listen(dimItems = new DimItems(this));
+                listen(dimensions = new Dimensions(this));
+            } catch (Throwable t) {
+                getLogger().severe("Dimensions failed to start: " + t);
+                t.printStackTrace();
+            }
+        }
         if (on("phone")) {
             Items.registerPhone();
             listen(phone = new Phone(this));
@@ -133,6 +146,8 @@ public final class EGPPlugin extends JavaPlugin {
                 getLogger().warning("Module shutdown error: " + t);
             }
         }
+        if (bosses != null) bosses.shutdown();
+        if (dimensions != null) dimensions.save();
         if (photo != null) photo.restoreAll();
         if (social != null) social.cleanup();
         if (vehicles != null) vehicles.save();

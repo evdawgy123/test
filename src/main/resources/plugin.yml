@@ -144,6 +144,12 @@ commands:
     description: "VRPuppet admin and test commands"
     usage: "/vrpuppet <test|calibrate|pick|headoffset|set|reload|status>"
     permission: vrpuppet.admin
+  dim:
+    description: "Dimensions info (admins: /dim tp <name>)"
+    usage: "/dim [tp <name>|home]"
+  sell:
+    description: "Sell dimension loot for coins"
+    usage: "/sell"
 permissions:
   egp.admin:
     default: op

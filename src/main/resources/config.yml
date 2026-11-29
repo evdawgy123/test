@@ -21,6 +21,7 @@ modules:
   vr: true           # VR player models (VRPuppet) and VR gestures - needs Vivecraft-Spigot-Extension
   themepark: true    # coasters, flat rides, tickets
   media: true        # radios and custom music discs - needs OpenAudioMc
+  dimensions: true   # the six new dimensions, their items and bosses
 
 homes:
   max-homes: 3
@@ -81,3 +82,22 @@ vehicles:
 
 media:
   radio-radius: 24
+
+dimensions:
+  # Turn single dimensions off (needs a restart). Their worlds are called egp_<name>.
+  enabled:
+    sky: true
+    sunken: true
+    clockwork: true
+    fungal: true
+    frozen: true
+    dream: true
+  # Width of each dimension in blocks (world border). 1200 = 600 each way from the middle.
+  size: 1200
+  # Most dimension mobs around one player
+  mob-cap: 6
+  mob-gem-chance: 0.3
+  boss-coins: 500
+  sell:
+    gem: 12
+    trophy: 400
