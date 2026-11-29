@@ -55,6 +55,7 @@ public final class ScreenCastPlugin extends JavaPlugin implements Listener {
         loadScreens();
         getServer().getPluginManager().registerEvents(this, this);
         converter.submit(Palette::init);
+        MapPackets.init(getLogger());
 
         Bukkit.getScheduler().runTaskTimer(this, this::tickAll, 1L, 1L);
         getLogger().info("ScreenCast ready. Put video files in " + videosDir.getPath()
@@ -75,14 +76,41 @@ public final class ScreenCastPlugin extends JavaPlugin implements Listener {
         for (Screen s : screens.values()) {
             Playback pb = s.playback;
             if (pb == null) continue;
-            byte[] frame = pb.poll();
-            if (frame != null) s.showFrame(frame);
-            if (pb.finished) {
-                stopPlayback(s, false);
-                continue;
+            if (pb.sender != null) {
+                if (tick % 10 == 0 || tick < 3) pb.sender.viewers = viewersOf(s);
+                if (pb.finished || !MapPackets.ok) {
+                    byte[] lastFrame = pb.sender.latest;
+                    if (lastFrame != null) s.showFrame(lastFrame);
+                    if (pb.finished) {
+                        stopPlayback(s, false);
+                        continue;
+                    }
+                }
+            } else {
+                byte[] frame = pb.poll();
+                if (frame != null) {
+                    s.showFrame(frame);
+                    // Push straight to nearby players instead of waiting for vanilla's slow item-frame updates.
+                    for (Player p : viewersOf(s)) for (int id : s.mapIds) {
+                        org.bukkit.map.MapView v = Bukkit.getMap(id);
+                        if (v != null) p.sendMap(v);
+                    }
+                }
+                if (pb.finished) {
+                    stopPlayback(s, false);
+                    continue;
+                }
             }
             if (tick % 20 == 0) audio.update(s);
         }
+    }
+
+    private List<Player> viewersOf(Screen s) {
+        double r = getConfig().getDouble("view-distance", 64);
+        org.bukkit.Location c = s.center();
+        List<Player> out = new ArrayList<>();
+        for (Player p : s.world.getPlayers()) if (p.getLocation().distanceSquared(c) <= r * r) out.add(p);
+        return out;
     }
 
     @EventHandler
@@ -338,6 +366,13 @@ public final class ScreenCastPlugin extends JavaPlugin implements Listener {
             Playback pb = new Playback(cached, audioSource, s.name, getConfig().getBoolean("loop", false));
             s.playback = pb;
             pb.start();
+            if (MapPackets.ok) {
+                pb.sender = new FrameSender(s, pb);
+                pb.sender.viewers = viewersOf(s);
+                pb.senderThread = new Thread(pb.sender, "ScreenCast-send-" + s.name);
+                pb.senderThread.setDaemon(true);
+                pb.senderThread.start();
+            }
             audio.update(s);
             msg(sender, "Playing on " + s.name + "." + (audioSource == null ? " (no audio)" : ""), NamedTextColor.GREEN);
         } catch (IOException e) {

@@ -20,7 +20,9 @@ final class Playback {
     private volatile boolean stopped;
     long startMillis;
     private long shownIndex = -1;
-    boolean finished;
+    volatile boolean finished;
+    FrameSender sender;
+    Thread senderThread;
 
     Playback(File file, String audioSource, String screenName, boolean loop) throws IOException {
         this.file = file;
@@ -79,8 +81,13 @@ final class Playback {
         return System.currentTimeMillis() - startMillis;
     }
 
+    boolean isStopped() {
+        return stopped;
+    }
+
     void stop() {
         stopped = true;
         loader.interrupt();
+        if (senderThread != null) senderThread.interrupt();
     }
 }

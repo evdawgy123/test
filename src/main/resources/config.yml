@@ -2,8 +2,13 @@
 
 # Frames per second for converted videos. Each screen tile is a 128x128 map; every tile
 # that changes is sent to nearby players, so fps x screen size = bandwidth.
-#   4x3 screen @ 8 fps is comfortable on normal home internet.
-fps: 8
+#   Frames are sent straight to players (not limited to 20), so up to 30 works.
+#   Only changed pixels are sent. Bigger screens + higher fps = more bandwidth.
+#   4x3 @ 20-30 fps is fine for most home internet; 8x4+ at 30 can lag people.
+fps: 20
+
+# Players within this many blocks of a screen get the video.
+view-distance: 64
 
 # Smooths colour banding (looks better, but makes updates a bit bigger).
 dithering: false
