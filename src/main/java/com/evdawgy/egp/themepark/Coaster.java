@@ -13,13 +13,30 @@ import org.bukkit.entity.*;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import java.util.*;
 
-/** One roller coaster: its station, planned track, built visuals and train. */
+/** One track ride (roller coaster, flume, mine train, dark ride, sky ride...): station, track, visuals and train. */
 final class Coaster {
+    /** Ride styles, picked by the kind of car you add. */
+    enum Style {
+        STEEL("Roller Coaster", false), WOODEN("Wooden Coaster", false), FLUME("Log Flume", false), MINE("Mine Train", false),
+        SLIDE("Water Slide", false), DARK("Dark Ride", true), SKY("Sky Ride", true);
+
+        final String title;
+        final boolean powered;
+
+        Style(String title, boolean powered) {
+            this.title = title;
+            this.powered = powered;
+        }
+    }
+
+    static final String[] SCARES = {"Zombie", "Skeleton", "Spider", "Ghost", "Jumpscare", "Scream", "Blackout", "Fog", "Lightning", "Shake", "Stop"};
+
     final String id;
     final UUID owner;
     final Set<UUID> trusted = new HashSet<>();
@@ -31,9 +48,14 @@ final class Coaster {
     int trackUsed;
     int cars;
     int gen;
+    Style style = Style.STEEL;
     final List<UUID> visualIds = new ArrayList<>();
-    /** Lift/boost/brake sections: {start, end, type} with type 1 = lift, 2 = booster, 3 = brake. */
+    /** Lift/boost/brake sections: {start, end, type, auto}. type 1 = lift, 2 = booster, 3 = brake. auto=1 came with a track element. */
     final List<double[]> zones = new ArrayList<>();
+    /** Scare markers: {s, scare index} */
+    final List<double[]> markers = new ArrayList<>();
+    /** Index (in points) of the end station, or -1 for a loop ride. */
+    int endIndex = -1;
     /** Tickets per ride (0 = free). */
     int price;
     final LinkedHashSet<UUID> queue = new LinkedHashSet<>();
@@ -68,6 +90,12 @@ final class Coaster {
     int zoneAt(double s) {
         for (double[] z : zones) if (s >= z[0] && s <= z[1]) return (int) z[2];
         return 0;
+    }
+
+    /** Distance along the track of the end station, or -1. */
+    double endS() {
+        if (endIndex < 0 || spline == null || endIndex + 2 >= spline.knots.length) return -1;
+        return spline.knots[endIndex + 2];
     }
 
     Location stationLocation() {
@@ -105,77 +133,108 @@ final class Coaster {
         visualIds.clear();
     }
 
+    private void platform(ThemePark plugin, Location at, Vector f, String label) {
+        float yaw = (float) Math.atan2(f.getX(), f.getZ());
+        BlockData slab = Material.SMOOTH_STONE_SLAB.createBlockData();
+        add(plugin, world.spawn(at.clone().add(0, -0.1, 0), BlockDisplay.class, d -> {
+            d.setBlock(slab);
+            d.setTransformationMatrix(new Matrix4f().rotateY(yaw).translate(-1.5f, -0.5f, -2.5f).scale(3f, 1f, 5f));
+        }));
+        add(plugin, world.spawn(at.clone().add(f.clone().multiply(-0.5)).add(new Vector(0, 2.4, 0)), TextDisplay.class, t -> {
+            t.text(Component.text(label, NamedTextColor.GOLD));
+            t.setBillboard(Display.Billboard.CENTER);
+        }));
+    }
+
     /** (Re)builds the station and track. Old pieces in unloaded chunks are cleaned up when they load. */
     void buildVisuals(ThemePark plugin) {
         removeVisuals();
         gen++;
         Location st = stationLocation();
         Vector f = forward();
-        float yaw = (float) Math.atan2(f.getX(), f.getZ());
-
-        // Station platform (3 long) and sign
-        BlockData slab = Material.SMOOTH_STONE_SLAB.createBlockData();
-        add(plugin, world.spawn(st.clone().add(0, -0.1, 0), BlockDisplay.class, d -> {
-            d.setBlock(slab);
-            d.setTransformationMatrix(new Matrix4f().rotateY(yaw).translate(-1.5f, -0.5f, -2.5f).scale(3f, 1f, 5f));
-        }));
-        add(plugin, world.spawn(st.clone().add(f.clone().multiply(-0.5)).add(new Vector(0, 2.4, 0)), TextDisplay.class, t -> {
-            t.text(Component.text(name, NamedTextColor.GOLD).append(Component.newline())
-                    .append(Component.text("Right-click: board / launch", NamedTextColor.GRAY)));
-            t.setBillboard(Display.Billboard.CENTER);
-        }));
-        add(plugin, world.spawn(st.clone().add(0, 0, 0), Interaction.class, i -> {
+        platform(plugin, st, f, name + "\n" + style.title + " - right-click: board / launch");
+        add(plugin, world.spawn(st.clone(), Interaction.class, i -> {
             i.setInteractionWidth(2.6f);
             i.setInteractionHeight(1.6f);
             i.setResponsive(true);
         }));
 
         if (spline == null) return;
+        double end = endS();
+        if (end > 0) platform(plugin, spline.pos(end).toLocation(world), spline.tangent(end).setY(0).normalize(), "Exit");
 
-        // Track: a rail and a steel beam for every block of length, plus support pillars.
-        BlockData rail = Material.RAIL.createBlockData();
+        Material railM, beamM, pillarM;
+        switch (style) {
+            case WOODEN -> { railM = Material.RAIL; beamM = Material.OAK_PLANKS; pillarM = Material.OAK_FENCE; }
+            case MINE -> { railM = Material.RAIL; beamM = Material.DARK_OAK_LOG; pillarM = Material.SPRUCE_FENCE; }
+            case DARK -> { railM = Material.RAIL; beamM = Material.BLACK_CONCRETE; pillarM = null; }
+            case SKY -> { railM = null; beamM = Material.BLACK_CONCRETE; pillarM = Material.IRON_BLOCK; }
+            case FLUME, SLIDE -> { railM = null; beamM = null; pillarM = Material.STRIPPED_OAK_LOG; }
+            default -> { railM = Material.RAIL; beamM = Material.IRON_BLOCK; pillarM = Material.DARK_OAK_FENCE; }
+        }
         BlockData liftRail = Material.DETECTOR_RAIL.createBlockData();
         BlockData boostRail = Material.POWERED_RAIL.createBlockData();
         if (boostRail instanceof org.bukkit.block.data.Powerable pw) pw.setPowered(true);
         BlockData brakeRail = Material.ACTIVATOR_RAIL.createBlockData();
-        BlockData chain = Material.BLACK_CONCRETE.createBlockData();
-        BlockData beam = Material.IRON_BLOCK.createBlockData();
-        BlockData pillar = Material.DARK_OAK_FENCE.createBlockData();
         double len = spline.length;
         int pieces = (int) Math.floor(len);
+        float stretch = (float) (len / pieces); // pieces meet exactly
+        int pillarEvery = style == Style.WOODEN ? 3 : style == Style.SKY ? 12 : 6;
         for (int i = 0; i < pieces; i++) {
             double s = i + 0.5;
             Vector pos = spline.pos(s);
-            Quaternionf q = orientation(spline.tangent(s));
+            Quaternionf q = orientation(spline.tangent(s), spline.up(s));
             Location loc = pos.toLocation(world);
-            float stretch = (float) (len / pieces); // pieces meet exactly
             int zone = zoneAt(s);
-            BlockData railHere = switch (zone) {
-                case 1 -> liftRail;
-                case 2 -> boostRail;
-                case 3 -> brakeRail;
-                default -> rail;
-            };
-            BlockData beamHere = zone == 1 ? chain : beam;
-            add(plugin, world.spawn(loc, BlockDisplay.class, d -> {
-                d.setBlock(railHere);
-                d.setTransformationMatrix(new Matrix4f().rotate(q).translate(-0.5f, -0.02f, -0.5f * stretch).scale(1f, 1f, stretch));
-            }));
-            add(plugin, world.spawn(loc, BlockDisplay.class, d -> {
-                d.setBlock(beamHere);
-                d.setTransformationMatrix(new Matrix4f().rotate(q).translate(-0.12f, -0.2f, -0.5f * stretch).scale(0.24f, 0.17f, stretch));
-            }));
-            if (i % 6 == 3) {
+            if (style == Style.FLUME || style == Style.SLIDE) {
+                Material water = style == Style.FLUME ? Material.LIGHT_BLUE_STAINED_GLASS : Material.BLUE_STAINED_GLASS;
+                Material wall = style == Style.FLUME ? Material.STRIPPED_SPRUCE_LOG : Material.WHITE_CONCRETE;
+                piece(plugin, loc, wall, q, -0.65f, -0.25f, 0.15f, 0.6f, stretch);
+                piece(plugin, loc, wall, q, 0.5f, -0.25f, 0.15f, 0.6f, stretch);
+                piece(plugin, loc, wall, q, -0.65f, -0.35f, 1.3f, 0.1f, stretch);
+                piece(plugin, loc, water, q, -0.5f, -0.25f, 1.0f, 0.2f, stretch);
+            } else if (style == Style.SKY) {
+                piece(plugin, loc, beamM, q, -0.04f, -0.04f, 0.08f, 0.08f, stretch);
+            } else {
+                Material rail = zone == 1 ? Material.DETECTOR_RAIL : zone == 2 ? Material.POWERED_RAIL : zone == 3 ? Material.ACTIVATOR_RAIL : railM;
+                BlockData railData = zone == 1 ? liftRail : zone == 2 ? boostRail : zone == 3 ? brakeRail : rail.createBlockData();
+                add(plugin, world.spawn(loc, BlockDisplay.class, d -> {
+                    d.setBlock(railData);
+                    d.setTransformationMatrix(new Matrix4f().rotate(q).translate(-0.5f, -0.02f, -0.5f * stretch).scale(1f, 1f, stretch));
+                }));
+                Material beam = zone == 1 ? Material.BLACK_CONCRETE : beamM;
+                float bw = style == Style.WOODEN ? 0.6f : 0.24f, bh = style == Style.WOODEN ? 0.3f : 0.17f;
+                piece(plugin, loc, beam, q, -bw / 2, -0.03f - bh, bw, bh, stretch);
+            }
+            if (pillarM != null && i % pillarEvery == pillarEvery / 2 && spline.up(s).getY() > 0.3) {
                 double ground = groundBelow(pos);
                 float h = (float) (pos.getY() - 0.2 - ground);
+                BlockData pillar = pillarM.createBlockData();
+                float w = style == Style.SKY ? 0.3f : style == Style.FLUME || style == Style.SLIDE ? 0.4f : 1f;
                 if (h > 0.6f && h < 64f) {
                     add(plugin, world.spawn(loc, BlockDisplay.class, d -> {
                         d.setBlock(pillar);
-                        d.setTransformationMatrix(new Matrix4f().translate(-0.5f, -0.2f - h, -0.5f).scale(1f, h, 1f));
+                        d.setTransformationMatrix(new Matrix4f().translate(-w / 2, -0.2f - h, -w / 2).scale(w, h, w));
                     }));
                 }
             }
         }
+        // scare markers: a small dark block under the track
+        for (double[] m : markers) {
+            Location loc = spline.pos(m[0]).toLocation(world);
+            add(plugin, world.spawn(loc, BlockDisplay.class, d -> {
+                d.setBlock(Material.CRYING_OBSIDIAN.createBlockData());
+                d.setTransformationMatrix(new Matrix4f().translate(-0.15f, -0.55f, -0.15f).scale(0.3f));
+            }));
+        }
+    }
+
+    private void piece(ThemePark plugin, Location loc, Material m, Quaternionf q, float x, float y, float w, float h, float stretch) {
+        BlockData data = m.createBlockData();
+        add(plugin, world.spawn(loc, BlockDisplay.class, d -> {
+            d.setBlock(data);
+            d.setTransformationMatrix(new Matrix4f().rotate(q).translate(x, y, -0.5f * stretch).scale(w, h, stretch));
+        }));
     }
 
     private void add(ThemePark plugin, Entity e) {
@@ -193,7 +252,20 @@ final class Coaster {
         return pos.getY() - 64;
     }
 
-    /** Rotation that points a model's +Z axis along the track. */
+    /** Rotation that points a model's +Z axis along the track and +Y along the track's "up". */
+    static Quaternionf orientation(Vector t, Vector up) {
+        Vector z = t.clone().normalize();
+        Vector y = up.clone().subtract(z.clone().multiply(up.dot(z)));
+        if (y.lengthSquared() < 1e-9) y = new Vector(0, 1, 0);
+        y.normalize();
+        Vector x = y.clone().crossProduct(z);
+        Matrix3f m = new Matrix3f((float) x.getX(), (float) x.getY(), (float) x.getZ(),
+                (float) y.getX(), (float) y.getY(), (float) y.getZ(),
+                (float) z.getX(), (float) z.getY(), (float) z.getZ());
+        return new Quaternionf().setFromNormalized(m);
+    }
+
+    /** Old yaw/pitch only orientation (no roll). */
     static Quaternionf orientation(Vector t) {
         float yaw = (float) Math.atan2(t.getX(), t.getZ());
         float pitch = (float) -Math.asin(Math.max(-1, Math.min(1, t.getY())));
@@ -218,8 +290,11 @@ final class Coaster {
         s.set("cars", cars);
         s.set("gen", gen);
         s.set("visuals", visualIds.stream().map(UUID::toString).toList());
-        s.set("zones", zones.stream().map(z -> z[0] + "," + z[1] + "," + (int) z[2]).toList());
+        s.set("zones", zones.stream().map(z -> z[0] + "," + z[1] + "," + (int) z[2] + "," + (int) (z.length > 3 ? z[3] : 0)).toList());
+        s.set("markers", markers.stream().map(m -> m[0] + "," + (int) m[1]).toList());
         s.set("price", price);
+        s.set("style", style.name());
+        s.set("end-index", endIndex);
     }
 
     static Coaster load(String id, ConfigurationSection s) {
@@ -238,9 +313,19 @@ final class Coaster {
         for (String u : s.getStringList("visuals")) c.visualIds.add(UUID.fromString(u));
         for (String z : s.getStringList("zones")) {
             String[] a = z.split(",");
-            c.zones.add(new double[]{Double.parseDouble(a[0]), Double.parseDouble(a[1]), Double.parseDouble(a[2])});
+            c.zones.add(new double[]{Double.parseDouble(a[0]), Double.parseDouble(a[1]), Double.parseDouble(a[2]),
+                    a.length > 3 ? Double.parseDouble(a[3]) : 0});
+        }
+        for (String m : s.getStringList("markers")) {
+            String[] a = m.split(",");
+            c.markers.add(new double[]{Double.parseDouble(a[0]), Double.parseDouble(a[1])});
         }
         c.price = s.getInt("price");
+        try {
+            c.style = Style.valueOf(s.getString("style", "STEEL"));
+        } catch (IllegalArgumentException ignored) {
+        }
+        c.endIndex = s.getInt("end-index", -1);
         c.rebuildSpline();
         return c;
     }

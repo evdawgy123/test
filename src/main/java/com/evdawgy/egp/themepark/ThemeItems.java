@@ -22,43 +22,61 @@ import java.util.List;
  */
 final class ThemeItems {
     enum Kind {
-        COASTER_TRACK("coaster_track", "Coaster Track", "minecraft:rail", NamedTextColor.GRAY,
-                "Laid by a Track Planner. 1 piece per block of track."),
-        TRACK_PLANNER("track_planner", "Track Planner", "minecraft:blaze_rod", NamedTextColor.GOLD,
-                "Right-click a coaster station to start or finish planning.",
-                "Right-click: add point  |  Sneak + right-click: undo"),
-        COASTER_STATION("coaster_station", "Coaster Station", "minecraft:smooth_stone", NamedTextColor.AQUA,
-                "Right-click the top of a block to build a station.",
+        COASTER_TRACK("coaster_track", "Coaster Track", "minecraft:rail", 64, "Used up by the Track Planner, 1 per block of track."),
+        TRACK_PLANNER("track_planner", "Track Planner", "minecraft:blaze_rod", 1, "Right-click a station to plan its track.",
+                "Right-click: start/pause drawing | Sneak + right-click: undo"),
+        COASTER_STATION("coaster_station", "Ride Station", "minecraft:smooth_stone", 64, "Right-click the top of a block to build a station.",
                 "The track leaves the way you are facing."),
-        COASTER_CAR("coaster_car", "Coaster Car", "minecraft:red_concrete", NamedTextColor.RED,
-                "Right-click a coaster station to add a car to its train."),
-        LIFT_MOTOR("lift_motor", "Lift Hill Motor", "minecraft:detector_rail", NamedTextColor.DARK_GRAY,
-                "Right-click built track: pulls trains up 8 blocks of it."),
-        BOOSTER("booster", "Booster", "minecraft:powered_rail", NamedTextColor.GOLD,
-                "Right-click built track: speeds trains up along 8 blocks."),
-        BRAKE("brake", "Brake", "minecraft:activator_rail", NamedTextColor.RED,
-                "Right-click built track: slows trains down along 8 blocks."),
-        TICKET("ticket", "Ride Ticket", "minecraft:paper", NamedTextColor.YELLOW,
-                "Rides with a price take tickets. /tickets buy <n> or craft them."),
-        CAROUSEL_KIT("carousel_kit", "Carousel Kit", "minecraft:saddle", NamedTextColor.LIGHT_PURPLE,
-                "Right-click a flat area (9x9) to build a carousel."),
-        DROP_TOWER_KIT("drop_tower_kit", "Drop Tower Kit", "minecraft:iron_bars", NamedTextColor.AQUA,
-                "Right-click the ground to build a 14-block drop tower.");
+        END_STATION("end_station", "End Station", "minecraft:smooth_stone_slab", 1, "While planning: right-click a block to end the ride there.",
+                "Riders get off; the train goes back on its own."),
+        COASTER_CAR("coaster_car", "Coaster Car", "minecraft:red_concrete", 64, "Right-click a station: makes it a steel Roller Coaster."),
+        WOODEN_CAR("wooden_car", "Wooden Coaster Car", "minecraft:oak_planks", 64, "Right-click a station: makes it a Wooden Coaster."),
+        LOG_BOAT("log_boat", "Log Boat", "minecraft:oak_boat", 64, "Right-click a station: makes it a Log Flume (big splashes!)."),
+        MINE_CAR("mine_car", "Mine Train Car", "minecraft:minecart", 64, "Right-click a station: makes it a Mine Train."),
+        SLIDE_MAT("slide_mat", "Slide Mat", "minecraft:blue_carpet", 64, "Right-click a station: makes it a Water Slide."),
+        DARK_CAR("dark_car", "Dark Ride Car", "minecraft:black_concrete", 64, "Right-click a station: makes it a slow Dark Ride.",
+                "Add Scare Markers along the track."),
+        GONDOLA("gondola", "Sky Ride Gondola", "minecraft:light_blue_stained_glass", 64, "Right-click a station: makes it a Sky Ride",
+                "(cable cars hanging under the track)."),
+        LIFT_MOTOR("lift_motor", "Lift Hill Motor", "minecraft:detector_rail", 64, "Right-click built track: pulls trains up 8 blocks of it."),
+        BOOSTER("booster", "Booster", "minecraft:powered_rail", 64, "Right-click built track: speeds trains up along 8 blocks."),
+        BRAKE("brake", "Brake", "minecraft:activator_rail", 64, "Right-click built track: slows trains down along 8 blocks."),
+        SCARE_MARKER("scare_marker", "Scare Marker", "minecraft:carved_pumpkin", 64, "Right-click built track to add a scare there.",
+                "Sneak + right-click to change which scare."),
+        LOOP("loop", "Loop", "minecraft:slime_ball", 1, "While planning: right-click to add a vertical loop ahead.", "Sneak to mirror. Reusable."),
+        CORKSCREW("corkscrew", "Corkscrew", "minecraft:string", 1, "While planning: right-click to add a corkscrew ahead.", "Sneak to mirror. Reusable."),
+        HELIX("helix", "Helix", "minecraft:ladder", 1, "While planning: a spiral turn going down.", "Sneak to turn left. Reusable."),
+        CAMELBACK("camelback", "Camelback Hill", "minecraft:feather", 1, "While planning: an airtime hill.", "Reusable."),
+        BIG_DROP("big_drop", "Big Drop", "minecraft:gravel", 1, "While planning: a lift hill and a big drop.", "Reusable."),
+        BANKED_TURN("banked_turn", "Turn", "minecraft:stick", 1, "While planning: a smooth 90 degree turn.", "Sneak to turn left. Reusable."),
+        LAUNCH_SECTION("launch_section", "Launch Section", "minecraft:piston", 1, "While planning: a straight that launches the train.", "Reusable."),
+        TICKET("ticket", "Ride Ticket", "minecraft:paper", 64, "Rides with a price take tickets. /tickets buy <n> or craft them."),
+        CAROUSEL_KIT("carousel_kit", "Carousel Kit", "minecraft:saddle", 64, "Right-click flat ground (7x7) to build a carousel."),
+        DROP_TOWER_KIT("drop_tower_kit", "Drop Tower Kit", "minecraft:iron_bars", 64, "Right-click the ground to build a 15-block drop tower."),
+        LAUNCH_TOWER_KIT("launch_tower_kit", "Launch Tower Kit", "minecraft:firework_rocket", 64, "Right-click the ground: shoots riders up a tower."),
+        TEACUPS_KIT("teacups_kit", "Teacups Kit", "minecraft:flower_pot", 64, "Right-click flat ground (9x9) to build spinning teacups."),
+        SWING_KIT("swing_kit", "Swing Ride Kit", "minecraft:lead", 64, "Right-click flat ground (13x13) to build a swing ride."),
+        FERRIS_KIT("ferris_kit", "Ferris Wheel Kit", "minecraft:clock", 64, "Right-click the ground. Faces the way you look (needs 17 tall)."),
+        PIRATE_KIT("pirate_kit", "Pirate Ship Kit", "minecraft:oak_boat", 64, "Right-click the ground. Faces the way you look.");
 
         final String id, name, model;
-        final NamedTextColor color;
+        final int stack;
         final String[] lore;
 
-        Kind(String id, String name, String model, NamedTextColor color, String... lore) {
+        Kind(String id, String name, String model, int stack, String... lore) {
             this.id = id;
             this.name = name;
             this.model = model;
-            this.color = color;
+            this.stack = stack;
             this.lore = lore;
+        }
+
+        boolean flatRide() {
+            return id.endsWith("_kit");
         }
     }
 
-    static NamespacedKey KEY;
+    static NamespacedKey KEY, SCARE;
     static final List<NamespacedKey> RECIPES = new ArrayList<>();
 
     private ThemeItems() {}
@@ -66,18 +84,16 @@ final class ThemeItems {
     static ItemStack create(Kind kind, int amount) {
         ItemStack stack = new ItemStack(Material.PAPER, amount);
         ItemMeta meta = stack.getItemMeta();
-        meta.displayName(Component.text(kind.name, kind.color).decoration(TextDecoration.ITALIC, false));
+        meta.displayName(Component.text(kind.name, NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
         List<Component> lore = new ArrayList<>();
-        for (String line : kind.lore) {
-            lore.add(Component.text(line, NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false));
-        }
+        for (String line : kind.lore) lore.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         lore.add(Component.text("ThemePark", NamedTextColor.DARK_PURPLE).decoration(TextDecoration.ITALIC, true));
         meta.lore(lore);
         meta.setItemModel(NamespacedKey.fromString(kind.model));
-        if (kind == Kind.TRACK_PLANNER) meta.setMaxStackSize(1);
-        if (kind == Kind.TICKET) meta.setItemModel(NamespacedKey.fromString("minecraft:paper"));
+        if (kind.stack != 64) meta.setMaxStackSize(kind.stack);
         meta.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, kind.id);
         stack.setItemMeta(meta);
+        if (kind == Kind.SCARE_MARKER) setScare(stack, 0);
         return stack;
     }
 
@@ -90,81 +106,72 @@ final class ThemeItems {
         return null;
     }
 
-    static List<ShapedRecipe> recipes(ThemePark plugin) {
-        List<ShapedRecipe> list = new ArrayList<>();
+    static int scareOf(ItemStack s) {
+        return Math.floorMod(s.getItemMeta().getPersistentDataContainer().getOrDefault(SCARE, PersistentDataType.INTEGER, 0), Coaster.SCARES.length);
+    }
 
-        ShapedRecipe track = new ShapedRecipe(new NamespacedKey(plugin.host, "coaster_track"), create(Kind.COASTER_TRACK, 16));
-        track.shape("IRI", "ISI", "IRI");
-        track.setIngredient('I', Material.IRON_INGOT);
-        track.setIngredient('R', Material.RAIL);
-        track.setIngredient('S', Material.STICK);
-        list.add(track);
+    private static void setScare(ItemStack s, int mode) {
+        ItemMeta m = s.getItemMeta();
+        m.getPersistentDataContainer().set(SCARE, PersistentDataType.INTEGER, mode);
+        m.displayName(Component.text("Scare Marker: " + Coaster.SCARES[mode], NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
+        s.setItemMeta(m);
+    }
 
-        ShapedRecipe planner = new ShapedRecipe(new NamespacedKey(plugin.host, "track_planner"), create(Kind.TRACK_PLANNER, 1));
-        planner.shape(" C ", " R ", " S ");
-        planner.setIngredient('C', Material.COMPASS);
-        planner.setIngredient('R', Material.REDSTONE);
-        planner.setIngredient('S', Material.STICK);
-        list.add(planner);
+    static void cycleScare(ItemStack s) {
+        setScare(s, (scareOf(s) + 1) % Coaster.SCARES.length);
+    }
 
-        ShapedRecipe station = new ShapedRecipe(new NamespacedKey(plugin.host, "coaster_station"), create(Kind.COASTER_STATION, 1));
-        station.shape(" B ", "RRR", "SSS");
-        station.setIngredient('B', Material.STONE_BUTTON);
-        station.setIngredient('R', Material.RAIL);
-        station.setIngredient('S', Material.SMOOTH_STONE);
-        list.add(station);
+    private static ShapedRecipe r(ThemePark plugin, Kind kind, int amount, String... shape) {
+        ShapedRecipe r = new ShapedRecipe(new NamespacedKey(plugin.host, kind.id), create(kind, amount));
+        r.shape(shape);
+        return r;
+    }
 
-        ShapedRecipe car = new ShapedRecipe(new NamespacedKey(plugin.host, "coaster_car"), create(Kind.COASTER_CAR, 1));
-        car.shape("W W", "IMI");
-        car.setIngredient('W', new RecipeChoice.MaterialChoice(Tag.WOOL));
-        car.setIngredient('I', Material.IRON_INGOT);
-        car.setIngredient('M', Material.MINECART);
-        list.add(car);
+    @SuppressWarnings("unchecked")
+    private static ShapedRecipe ing(ShapedRecipe r, Object... pairs) {
+        for (int i = 0; i < pairs.length; i += 2) {
+            char c = (Character) pairs[i];
+            Object o = pairs[i + 1];
+            if (o instanceof Material m) r.setIngredient(c, m);
+            else if (o instanceof Tag<?> t) r.setIngredient(c, new RecipeChoice.MaterialChoice((Tag<Material>) t));
+            else if (o instanceof Kind k) r.setIngredient(c, new RecipeChoice.ExactChoice(create(k, 1)));
+        }
+        return r;
+    }
 
-        ShapedRecipe lift = new ShapedRecipe(new NamespacedKey(plugin.host, "lift_motor"), create(Kind.LIFT_MOTOR, 1));
-        lift.shape("IPI", "IRI");
-        lift.setIngredient('I', Material.IRON_INGOT);
-        lift.setIngredient('P', Material.PISTON);
-        lift.setIngredient('R', Material.REDSTONE);
-        list.add(lift);
-
-        ShapedRecipe boost = new ShapedRecipe(new NamespacedKey(plugin.host, "booster"), create(Kind.BOOSTER, 1));
-        boost.shape("GPG", "GRG");
-        boost.setIngredient('G', Material.GOLD_INGOT);
-        boost.setIngredient('P', Material.PISTON);
-        boost.setIngredient('R', Material.REDSTONE_BLOCK);
-        list.add(boost);
-
-        ShapedRecipe brake = new ShapedRecipe(new NamespacedKey(plugin.host, "brake"), create(Kind.BRAKE, 1));
-        brake.shape("SPS", "SRS");
-        brake.setIngredient('S', Material.SMOOTH_STONE);
-        brake.setIngredient('P', Material.STICKY_PISTON);
-        brake.setIngredient('R', Material.REDSTONE);
-        list.add(brake);
-
-        ShapedRecipe ticket = new ShapedRecipe(new NamespacedKey(plugin.host, "ticket"), create(Kind.TICKET, 4));
-        ticket.shape("PG");
-        ticket.setIngredient('P', Material.PAPER);
-        ticket.setIngredient('G', Material.GOLD_NUGGET);
-        list.add(ticket);
-
-        ShapedRecipe carousel = new ShapedRecipe(new NamespacedKey(plugin.host, "carousel_kit"), create(Kind.CAROUSEL_KIT, 1));
-        carousel.shape("WWW", "FSF", "PRP");
-        carousel.setIngredient('W', new RecipeChoice.MaterialChoice(Tag.WOOL));
-        carousel.setIngredient('F', new RecipeChoice.MaterialChoice(Tag.WOODEN_FENCES));
-        carousel.setIngredient('S', Material.SADDLE);
-        carousel.setIngredient('P', new RecipeChoice.MaterialChoice(Tag.PLANKS));
-        carousel.setIngredient('R', Material.REDSTONE);
-        list.add(carousel);
-
-        ShapedRecipe tower = new ShapedRecipe(new NamespacedKey(plugin.host, "drop_tower_kit"), create(Kind.DROP_TOWER_KIT, 1));
-        tower.shape("IRI", "IMI", "IPI");
-        tower.setIngredient('I', Material.IRON_BLOCK);
-        tower.setIngredient('R', Material.REDSTONE_BLOCK);
-        tower.setIngredient('M', Material.MINECART);
-        tower.setIngredient('P', Material.PISTON);
-        list.add(tower);
-
-        return list;
+    static List<ShapedRecipe> recipes(ThemePark p) {
+        List<ShapedRecipe> l = new ArrayList<>();
+        Kind T = Kind.COASTER_TRACK;
+        l.add(ing(r(p, Kind.COASTER_TRACK, 16, "IRI", "ISI", "IRI"), 'I', Material.IRON_INGOT, 'R', Material.RAIL, 'S', Material.STICK));
+        l.add(ing(r(p, Kind.TRACK_PLANNER, 1, " C ", " R ", " S "), 'C', Material.COMPASS, 'R', Material.REDSTONE, 'S', Material.STICK));
+        l.add(ing(r(p, Kind.COASTER_STATION, 1, " B ", "RRR", "SSS"), 'B', Material.STONE_BUTTON, 'R', Material.RAIL, 'S', Material.SMOOTH_STONE));
+        l.add(ing(r(p, Kind.END_STATION, 1, "B B", "SSS"), 'B', Material.STONE_BUTTON, 'S', Material.SMOOTH_STONE));
+        l.add(ing(r(p, Kind.COASTER_CAR, 1, "W W", "IMI"), 'W', Tag.WOOL, 'I', Material.IRON_INGOT, 'M', Material.MINECART));
+        l.add(ing(r(p, Kind.WOODEN_CAR, 1, "P P", "PMP"), 'P', Tag.PLANKS, 'M', Material.MINECART));
+        l.add(ing(r(p, Kind.LOG_BOAT, 1, "LBL"), 'L', Tag.LOGS, 'B', Tag.ITEMS_BOATS));
+        l.add(ing(r(p, Kind.MINE_CAR, 1, "C C", "IMI"), 'C', Material.COAL, 'I', Material.IRON_INGOT, 'M', Material.MINECART));
+        l.add(ing(r(p, Kind.SLIDE_MAT, 2, "WWW", "SSS"), 'W', Tag.WOOL_CARPETS, 'S', Material.SLIME_BALL));
+        l.add(ing(r(p, Kind.DARK_CAR, 1, "B B", "IMI"), 'B', Material.BLACK_WOOL, 'I', Material.IRON_INGOT, 'M', Material.MINECART));
+        l.add(ing(r(p, Kind.GONDOLA, 1, " I ", "GMG", "GGG"), 'I', Material.IRON_INGOT, 'G', Material.GLASS, 'M', Material.MINECART));
+        l.add(ing(r(p, Kind.LIFT_MOTOR, 1, "IPI", "IRI"), 'I', Material.IRON_INGOT, 'P', Material.PISTON, 'R', Material.REDSTONE));
+        l.add(ing(r(p, Kind.BOOSTER, 1, "GPG", "GRG"), 'G', Material.GOLD_INGOT, 'P', Material.PISTON, 'R', Material.REDSTONE_BLOCK));
+        l.add(ing(r(p, Kind.BRAKE, 1, "SPS", "SRS"), 'S', Material.SMOOTH_STONE, 'P', Material.STICKY_PISTON, 'R', Material.REDSTONE));
+        l.add(ing(r(p, Kind.SCARE_MARKER, 2, " P ", "RBR"), 'P', Material.CARVED_PUMPKIN, 'R', Material.REDSTONE, 'B', Material.BONE));
+        l.add(ing(r(p, Kind.LOOP, 1, "TTT", "TXT", "TTT"), 'T', T, 'X', Material.SLIME_BALL));
+        l.add(ing(r(p, Kind.CORKSCREW, 1, "TTT", "TXT", "TTT"), 'T', T, 'X', Material.STRING));
+        l.add(ing(r(p, Kind.HELIX, 1, "TTT", "TXT", "TTT"), 'T', T, 'X', Material.LADDER));
+        l.add(ing(r(p, Kind.CAMELBACK, 1, "TTT", "TXT", "TTT"), 'T', T, 'X', Material.FEATHER));
+        l.add(ing(r(p, Kind.BIG_DROP, 1, "TTT", "TXT", "TTT"), 'T', T, 'X', Material.GRAVEL));
+        l.add(ing(r(p, Kind.BANKED_TURN, 1, "TTT", "TXT", "TTT"), 'T', T, 'X', Material.STICK));
+        l.add(ing(r(p, Kind.LAUNCH_SECTION, 1, "TTT", "TXT", "TTT"), 'T', T, 'X', Material.PISTON));
+        l.add(ing(r(p, Kind.TICKET, 4, "PG"), 'P', Material.PAPER, 'G', Material.GOLD_NUGGET));
+        l.add(ing(r(p, Kind.CAROUSEL_KIT, 1, "WWW", "FSF", "PRP"), 'W', Tag.WOOL, 'F', Tag.WOODEN_FENCES, 'S', Material.SADDLE, 'P', Tag.PLANKS, 'R', Material.REDSTONE));
+        l.add(ing(r(p, Kind.DROP_TOWER_KIT, 1, "IRI", "IMI", "IPI"), 'I', Material.IRON_BLOCK, 'R', Material.REDSTONE_BLOCK, 'M', Material.MINECART, 'P', Material.PISTON));
+        l.add(ing(r(p, Kind.LAUNCH_TOWER_KIT, 1, "IFI", "IMI", "IPI"), 'I', Material.IRON_BLOCK, 'F', Material.FIREWORK_ROCKET, 'M', Material.MINECART, 'P', Material.PISTON));
+        l.add(ing(r(p, Kind.TEACUPS_KIT, 1, "TTT", "PRP", "SSS"), 'T', Tag.TERRACOTTA, 'P', Material.FLOWER_POT, 'R', Material.REDSTONE, 'S', Tag.WOODEN_SLABS));
+        l.add(ing(r(p, Kind.SWING_KIT, 1, "WWW", "LIL", "SRS"), 'W', Tag.WOOL, 'L', Material.LEAD, 'I', Material.IRON_BLOCK, 'S', Tag.WOODEN_SLABS, 'R', Material.REDSTONE));
+        l.add(ing(r(p, Kind.FERRIS_KIT, 1, "III", "IRI", "MMM"), 'I', Material.IRON_INGOT, 'R', Material.REDSTONE_BLOCK, 'M', Material.MINECART));
+        l.add(ing(r(p, Kind.PIRATE_KIT, 1, "WWW", "BIB", "PRP"), 'W', Tag.WOOL, 'B', Tag.ITEMS_BOATS, 'I', Material.IRON_BLOCK, 'P', Tag.PLANKS, 'R', Material.REDSTONE));
+        return l;
     }
 }

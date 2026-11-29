@@ -72,6 +72,14 @@ public final class EGPPlugin extends JavaPlugin {
             mapArt = new MapArt(this);
             mapArt.loadAll();
             cmd("mapart", mapArt::command);
+            org.bukkit.NamespacedKey mk = new org.bukkit.NamespacedKey(this, "easy_maps");
+            org.bukkit.inventory.ShapelessRecipe maps = new org.bukkit.inventory.ShapelessRecipe(mk, new org.bukkit.inventory.ItemStack(org.bukkit.Material.MAP, 4));
+            maps.addIngredient(4, org.bukkit.Material.PAPER);
+            maps.addIngredient(org.bukkit.Material.REDSTONE);
+            Bukkit.removeRecipe(mk);
+            Bukkit.addRecipe(maps);
+            Items.RECIPES.add(mk);
+            Items.RECIPE_HELP.add("Empty Map x4: 4 paper + 1 redstone (any shape)");
         }
         if (on("friends")) listen(social = new Social(this));
         if (on("mail")) listen(mail = new Mail(this));

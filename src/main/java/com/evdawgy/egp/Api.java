@@ -28,6 +28,14 @@ public final class Api {
         if (p().memories != null) p().memories.log(text);
     }
 
+    /** True if a recipe asks for specific custom items (so custom items are allowed in it). */
+    public static boolean usesExact(org.bukkit.inventory.Recipe r) {
+        java.util.Collection<org.bukkit.inventory.RecipeChoice> choices = r instanceof org.bukkit.inventory.ShapedRecipe s
+                ? s.getChoiceMap().values() : r instanceof org.bukkit.inventory.ShapelessRecipe l ? l.getChoiceList() : java.util.List.of();
+        for (org.bukkit.inventory.RecipeChoice c : choices) if (c instanceof org.bukkit.inventory.RecipeChoice.ExactChoice) return true;
+        return false;
+    }
+
     public static void sit(Player player, org.bukkit.Location seat) {
         if (p().social != null) p().social.seat(player, seat);
     }

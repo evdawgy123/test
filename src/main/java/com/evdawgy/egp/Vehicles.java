@@ -20,6 +20,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
 import org.joml.Matrix4f;
 
 import java.util.*;
@@ -50,6 +51,13 @@ final class Vehicles implements Listener {
             new Part(Material.BLACK_CONCRETE, -0.05f, 1.1f, -0.05f, 0.1f, 0.3f, 0.1f, false),
             new Part(Material.BLACK_CONCRETE, -2.0f, 1.4f, -0.1f, 4.0f, 0.04f, 0.2f, true));
 
+    private static final List<Part> BUMPER = List.of(
+            new Part(Material.BLACK_CONCRETE, -0.65f, 0, -0.8f, 1.3f, 0.3f, 1.6f, false),
+            new Part(Material.RED_CONCRETE, -0.55f, 0.3f, -0.7f, 1.1f, 0.35f, 1.4f, false),
+            new Part(Material.IRON_BLOCK, -0.03f, 0.65f, -0.75f, 0.06f, 1.6f, 0.06f, false));
+    private static final Material[] BUMPER_COLORS = {Material.RED_CONCRETE, Material.BLUE_CONCRETE, Material.LIME_CONCRETE,
+            Material.YELLOW_CONCRETE, Material.ORANGE_CONCRETE, Material.PURPLE_CONCRETE};
+
     Vehicles(EGPPlugin plugin) {
         this.plugin = plugin;
         typeKey = new NamespacedKey(plugin, "vehicle");
@@ -65,6 +73,10 @@ final class Vehicles implements Listener {
                 "Space up, sneak down, W/S/A/D fly. Burns coal.", "Owner: sneak + punch to pick up");
         Items.recipe("helicopter", 1, new String[]{"III", " R ", "GMG"}, "iron blades, redstone block, glass-minecart-glass",
                 'I', Material.IRON_INGOT, 'R', Material.REDSTONE_BLOCK, 'G', Material.GLASS, 'M', Material.MINECART);
+        Items.def("bumper_car", "Bumper Car", NamedTextColor.AQUA, "minecraft:slime_block", 16, "Right-click the ground to place.",
+                "W/S drive, A/D steer. No fuel needed. Bump your friends!", "Owner: sneak + punch to pick up");
+        Items.recipe("bumper_car", 1, new String[]{"S S", "IMI", "III"}, "slime balls on top, iron-minecart-iron, 3 iron",
+                'S', Material.SLIME_BALL, 'I', Material.IRON_INGOT, 'M', Material.MINECART);
         plugin.every(1, this::tick);
     }
 
@@ -76,7 +88,7 @@ final class Vehicles implements Listener {
     public void onPlace(PlayerInteractEvent e) {
         if (e.getHand() != EquipmentSlot.HAND || e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null) return;
         String id = Items.id(e.getItem());
-        if (!"car".equals(id) && !"helicopter".equals(id)) return;
+        if (!"car".equals(id) && !"helicopter".equals(id) && !"bumper_car".equals(id)) return;
         e.setCancelled(true);
         Player p = e.getPlayer();
         if (e.getBlockFace() != BlockFace.UP) {
@@ -113,9 +125,11 @@ final class Vehicles implements Listener {
             pdc.set(ownerKey, PersistentDataType.STRING, owner.toString());
         });
         float yaw = l.getYaw();
-        for (Part part : type.equals("car") ? CAR : HELI) {
+        Material color = BUMPER_COLORS[new Random().nextInt(BUMPER_COLORS.length)];
+        for (Part part : parts(type)) {
+            Material m = type.equals("bumper_car") && part.m == Material.RED_CONCRETE ? color : part.m;
             BlockDisplay d = l.getWorld().spawn(l, BlockDisplay.class, bd -> {
-                bd.setBlock(part.m.createBlockData());
+                bd.setBlock(m.createBlockData());
                 bd.setPersistent(true);
                 bd.setInterpolationDuration(2);
                 bd.setTeleportDuration(1);
@@ -136,7 +150,7 @@ final class Vehicles implements Listener {
     }
 
     private static List<Part> parts(String type) {
-        return "car".equals(type) ? CAR : HELI;
+        return "car".equals(type) ? CAR : "bumper_car".equals(type) ? BUMPER : HELI;
     }
 
     // ------------------------------------------------------------------ driving
@@ -159,8 +173,8 @@ final class Vehicles implements Listener {
             }
         }
         base.addPassenger(p);
-        p.sendActionBar(Util.text("car".equals(type(base)) ? "W/S drive, A/D steer, space brake, sneak to get out"
-                : "Space up, sneak down (land to get out), W/S/A/D fly", NamedTextColor.GRAY));
+        p.sendActionBar(Util.text("helicopter".equals(type(base)) ? "Space up, sneak down (land to get out), W/S/A/D fly"
+                : "W/S drive, A/D steer, space brake, sneak to get out", NamedTextColor.GRAY));
     }
 
     @EventHandler
@@ -240,17 +254,17 @@ final class Vehicles implements Listener {
             if (type == null) continue;
             double[] st = motion.computeIfAbsent(base.getUniqueId(), k -> new double[3]);
             Input in = p.getCurrentInput();
-            if (type.equals("car")) drive(p, base, in, st);
-            else fly(p, base, in, st);
+            if (type.equals("helicopter")) fly(p, base, in, st);
+            else drive(p, base, in, st, type.equals("bumper_car"));
         }
     }
 
-    private void drive(Player p, Pig base, Input in, double[] st) {
+    private void drive(Player p, Pig base, Input in, double[] st, boolean bumper) {
         Location l = base.getLocation();
-        double max = plugin.getConfig().getDouble("vehicles.car-speed", 12) / 20;
+        double max = (bumper ? plugin.getConfig().getDouble("vehicles.bumper-car-speed", 6) : plugin.getConfig().getDouble("vehicles.car-speed", 12)) / 20;
         double v = st[0];
         boolean gas = in.isForward() || in.isBackward();
-        if (gas && !fuel(p, base)) gas = false;
+        if (gas && !bumper && !fuel(p, base)) gas = false;
         if (gas && in.isForward()) v = Math.min(max, v + 0.02);
         else if (gas && in.isBackward()) v = Math.max(-max / 3, v - 0.03);
         else v *= 0.95;
@@ -280,9 +294,31 @@ final class Vehicles implements Listener {
         next.setY(y);
         next.setYaw(yaw);
         next.setPitch(0);
+        if (bumper) v = bump(base, next, v);
         st[0] = v;
-        move(base, next, "car", 0);
+        move(base, next, bumper ? "bumper_car" : "car", 0);
         if (v != 0 && base.getTicksLived() % 10 == 0) p.sendActionBar(Util.text(Math.round(Math.abs(v) * 20) + " blocks/s", NamedTextColor.GRAY));
+    }
+
+    /** Bumper cars bounce off each other. Returns this car's new speed. */
+    private double bump(Pig me, Location next, double v) {
+        for (Pig other : next.getWorld().getNearbyEntitiesByType(Pig.class, next, 1.5)) {
+            if (other == me || !"bumper_car".equals(type(other))) continue;
+            Vector push = other.getLocation().toVector().subtract(next.toVector()).setY(0);
+            if (push.lengthSquared() < 1e-4) push = new Vector(1, 0, 0);
+            push.normalize();
+            double[] os = motion.computeIfAbsent(other.getUniqueId(), k -> new double[3]);
+            double orad = Math.toRadians(other.getLocation().getYaw());
+            Vector oDir = new Vector(-Math.sin(orad), 0, Math.cos(orad));
+            os[0] = 0.35 * Math.signum(push.dot(oDir) == 0 ? 1 : push.dot(oDir)) * Math.max(0.1, Math.abs(v));
+            Location ol = other.getLocation().add(push.multiply(0.3));
+            ol.setY(groundAt(ol, ol.getY() + 1.05));
+            other.teleport(ol, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+            next.getWorld().playSound(next, Sound.ENTITY_SLIME_SQUISH, 1f, 0.8f);
+            next.getWorld().spawnParticle(Particle.CRIT, next.clone().add(0, 0.6, 0), 10, 0.3, 0.2, 0.3, 0.1);
+            return -0.4 * v;
+        }
+        return v;
     }
 
     private void fly(Player p, Pig base, Input in, double[] st) {

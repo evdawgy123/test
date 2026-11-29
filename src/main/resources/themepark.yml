@@ -20,6 +20,14 @@ coaster:
   lift-speed: 5
   boost-speed: 24
   brake-speed: 4
+  # Track drawing: most points per ride and blocks between drawn points
+  max-plan-points: 400
+  draw-spacing: 3
+  # Motor-driven rides (blocks per second)
+  dark-ride-speed: 3
+  sky-ride-speed: 5
+  # Speed the empty train goes back to the station on A-to-B rides
+  return-speed: 6
 
 tickets:
   # Coins for one ticket with /tickets buy

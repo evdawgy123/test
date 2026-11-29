@@ -29,7 +29,7 @@ final class Core implements Listener {
         for (ItemStack s : e.getInventory().getMatrix()) if (Items.isCustom(s)) custom = true;
         if (!custom) return;
         Recipe r = e.getRecipe();
-        if (!(r instanceof Keyed k) || !k.getKey().getNamespace().equals(plugin.getName().toLowerCase(Locale.ROOT))) {
+        if (r == null || !Api.usesExact(r)) {
             e.getInventory().setResult(null);
         }
     }

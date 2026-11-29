@@ -75,6 +75,7 @@ vehicles:
   seconds-per-coal: 90
   car-speed: 12
   helicopter-speed: 16
+  bumper-car-speed: 6
   # Moves the car/helicopter model up/down if it floats or sinks
   seat-height: 0.875
 

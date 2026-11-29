@@ -38,6 +38,7 @@ public final class ThemePark extends Module {
         getConfig().options().copyDefaults(true);
         saveConfig();
         ThemeItems.KEY = new NamespacedKey(host, "tp_item");
+        ThemeItems.SCARE = new NamespacedKey(host, "tp_scare");
         coasterKey = new NamespacedKey(host, "coaster");
         genKey = new NamespacedKey(host, "gen");
 
@@ -142,18 +143,13 @@ public final class ThemePark extends Module {
         String sub = args.length == 0 ? "info" : args[0].toLowerCase(Locale.ROOT);
         if (sub.equals("recipes")) {
             p.discoverRecipes(ThemeItems.RECIPES);
-            p.sendMessage(Component.text("ThemePark recipes are in your recipe book (search \"coaster\" or \"track\"):", NamedTextColor.GOLD));
-            p.sendMessage(Component.text(" Coaster Track x16: iron/rail/iron, iron/stick/iron, iron/rail/iron", NamedTextColor.GRAY));
-            p.sendMessage(Component.text(" Track Planner: compass, redstone, stick (top to bottom)", NamedTextColor.GRAY));
-            p.sendMessage(Component.text(" Coaster Station: button / 3 rails / 3 smooth stone", NamedTextColor.GRAY));
-            p.sendMessage(Component.text(" Coaster Car: wool _ wool / iron minecart iron", NamedTextColor.GRAY));
-            p.sendMessage(Component.text(" Lift Hill Motor: iron piston iron / iron redstone iron", NamedTextColor.GRAY));
-            p.sendMessage(Component.text(" Booster: gold piston gold / gold redstone-block gold", NamedTextColor.GRAY));
-            p.sendMessage(Component.text(" Brake: smooth stone, sticky piston, smooth stone / smooth stone, redstone, smooth stone", NamedTextColor.GRAY));
-            p.sendMessage(Component.text(" Ride Ticket x4: paper + gold nugget", NamedTextColor.GRAY));
-            p.sendMessage(Component.text(" Carousel Kit: 3 wool / fence saddle fence / planks redstone planks", NamedTextColor.GRAY));
-            p.sendMessage(Component.text(" Drop Tower Kit: iron block, redstone block, iron block / iron block, minecart, iron block / iron block, piston, iron block", NamedTextColor.GRAY));
-            p.sendMessage(Component.text(" Tip: power the block under a station with redstone to launch it.", NamedTextColor.GRAY));
+            p.sendMessage(Component.text("All theme park recipes are in your recipe book - search for the item name.", NamedTextColor.GOLD));
+            p.sendMessage(Component.text(" Track: iron/rail/iron, iron/stick/iron, iron/rail/iron (x16). Planner: compass, redstone, stick.", NamedTextColor.GRAY));
+            p.sendMessage(Component.text(" Station: button / 3 rails / 3 smooth stone. End Station: button _ button / 3 smooth stone.", NamedTextColor.GRAY));
+            p.sendMessage(Component.text(" Track elements: 8 coaster track around slime ball (loop), string (corkscrew), ladder (helix),", NamedTextColor.GRAY));
+            p.sendMessage(Component.text("   feather (camelback), gravel (big drop), stick (turn), piston (launch).", NamedTextColor.GRAY));
+            p.sendMessage(Component.text(" The car you add picks the ride type: Coaster Car, Wooden Car, Log Boat, Mine Car, Slide Mat, Dark Ride Car, Gondola.", NamedTextColor.GRAY));
+            p.sendMessage(Component.text(" Power the block under a station with redstone to launch it.", NamedTextColor.GRAY));
             return true;
         }
         if (sub.equals("give")) {
