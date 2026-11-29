@@ -29,9 +29,12 @@ final class VideoConverter {
             return url.replace("?dl=0", "?dl=1").replace("&dl=0", "&dl=1")
                     + (url.contains("dl=") ? "" : (url.contains("?") ? "&dl=1" : "?dl=1"));
         }
-        Matcher m = Pattern.compile("drive\\.google\\.com/file/d/([^/]+)").matcher(url);
-        if (m.find()) {
-            return "https://drive.google.com/uc?export=download&id=" + m.group(1);
+        if (url.contains("drive.google.com") || url.contains("docs.google.com")) {
+            Matcher m = Pattern.compile("/d/([A-Za-z0-9_-]+)").matcher(url);
+            Matcher q = Pattern.compile("[?&]id=([A-Za-z0-9_-]+)").matcher(url);
+            String id = m.find() ? m.group(1) : q.find() ? q.group(1) : null;
+            // drive.usercontent + confirm=t skips the "can't scan this file for viruses" page on big files.
+            if (id != null) return "https://drive.usercontent.google.com/download?id=" + id + "&export=download&confirm=t";
         }
         return url;
     }
@@ -58,6 +61,10 @@ final class VideoConverter {
         if (res.statusCode() / 100 != 2) throw new IOException("Download failed: HTTP " + res.statusCode());
         String type = res.headers().firstValue("content-type").orElse("");
         if (type.startsWith("text/html")) {
+            if (url.contains("google.com")) {
+                throw new IOException("Google Drive sent a web page instead of the video. Set the file's sharing to "
+                        + "'Anyone with the link' (General access), then try again.");
+            }
             throw new IOException("That link gives a web page, not a video file. Use a direct download link.");
         }
         File tmp = new File(dest.getPath() + ".part");
