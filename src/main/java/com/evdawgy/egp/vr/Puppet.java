@@ -5,12 +5,15 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.EulerAngle;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -50,6 +53,8 @@ public class Puppet {
     private ItemDisplay heldRight;
     private ItemDisplay heldLeft;
     private TextDisplay nameTag;
+    /** Invisible armor stand that wears the player's armor and holds their items, posed like the puppet. */
+    private ArmorStand gear;
 
     // Calibration overrides (null = use config)
     Vector3f offsetOverride;
@@ -75,6 +80,7 @@ public class Puppet {
         for (ItemDisplay d : parts) if (d != null) list.add(d);
         if (heldRight != null) list.add(heldRight);
         if (heldLeft != null) list.add(heldLeft);
+        if (gear != null) list.add(gear);
         if (nameTag != null) list.add(nameTag);
         return list;
     }
@@ -96,7 +102,21 @@ public class Puppet {
             ItemStack stack = skinItem(skinOwner, part);
             parts[part.ordinal()] = world.spawn(base, ItemDisplay.class, d -> setupDisplay(d, stack));
         }
-        if (plugin.cfg().showHeldItems) {
+        if (plugin.cfg().showGear) {
+            gear = world.spawn(base, ArmorStand.class, a -> {
+                a.setInvisible(true);
+                a.setMarker(true);
+                a.setArms(true);
+                a.setBasePlate(false);
+                a.setGravity(false);
+                a.setInvulnerable(true);
+                a.setSilent(true);
+                a.setPersistent(false);
+                a.setCanTick(false);
+                a.setDisabledSlots(org.bukkit.inventory.EquipmentSlot.values());
+            });
+        }
+        if (plugin.cfg().showHeldItems && !plugin.cfg().showGear) {
             heldRight = world.spawn(base, ItemDisplay.class, d -> setupDisplay(d, new ItemStack(Material.AIR)));
             heldLeft = world.spawn(base, ItemDisplay.class, d -> setupDisplay(d, new ItemStack(Material.AIR)));
         }
@@ -134,6 +154,7 @@ public class Puppet {
         for (Entity e : entities()) e.remove();
         for (int i = 0; i < parts.length; i++) parts[i] = null;
         heldRight = heldLeft = null;
+        gear = null;
         nameTag = null;
     }
 
@@ -212,9 +233,73 @@ public class Puppet {
         if (heldRight != null) placeHeld(heldRight, skinOwner.getInventory().getItemInMainHand(), pose.rightHand(), armR);
         if (heldLeft != null) placeHeld(heldLeft, skinOwner.getInventory().getItemInOffHand(), pose.leftHand(), armL);
 
+        if (gear != null) placeGear(skinOwner, feet, head, pose, crouch, swing, shoulderR, shoulderL);
+
         if (nameTag != null) {
             nameTag.teleport(neck.clone().add(new Vector(0, 0.75, 0)).toLocation(world));
         }
+    }
+
+    // ------------------------------------------------------------------ armor & items
+
+    /** Rz(180): Minecraft's entity models are drawn upside down and mirrored (scale -1,-1,1). */
+    private static final Quaternionf FLIP = new Quaternionf().rotationZ((float) Math.PI);
+
+    /**
+     * Euler angles (armor stand pose) that make a limb which normally hangs straight down point at {@code dir}.
+     * Entity rendering turns the model by (180 - bodyYaw) and flips it, so undo both.
+     */
+    private static EulerAngle limb(Vector3f dir, float bodyYaw) {
+        Quaternionf w = new Quaternionf().rotationY((float) Math.toRadians(180 - bodyYaw));
+        Quaternionf wInv = new Quaternionf(w).conjugate();
+        Quaternionf world = new Quaternionf().rotationTo(DOWN, dir);
+        Quaternionf model = new Quaternionf(FLIP).mul(wInv).mul(world).mul(w).mul(new Quaternionf(FLIP).conjugate());
+        Vector3f e = model.getEulerAnglesZYX(new Vector3f());
+        return new EulerAngle(e.x, e.y, e.z);
+    }
+
+    private static Vector3f dir(Vector from, Vector to) {
+        Vector d = to.clone().subtract(from);
+        if (d.lengthSquared() < 1e-4) return new Vector3f(0, -1, 0);
+        d.normalize();
+        return new Vector3f((float) d.getX(), (float) d.getY(), (float) d.getZ());
+    }
+
+    private void placeGear(Player p, Location feet, Location head, Pose pose, double crouch, float swing, Vector shoulderR, Vector shoulderL) {
+        PuppetConfig cfg = plugin.cfg();
+        float yaw = Float.isNaN(bodyYaw) ? head.getYaw() : bodyYaw;
+        Location at = feet.clone().add(0, cfg.gearOffsetY - crouch, 0);
+        at.setYaw(yaw);
+        at.setPitch(0);
+        gear.teleport(at);
+        gear.setRotation(yaw, 0);
+
+        float netYaw = PoseSources.wrap(head.getYaw() - yaw);
+        gear.setHeadPose(new EulerAngle(Math.toRadians(head.getPitch()), Math.toRadians(netYaw), 0));
+        gear.setBodyPose(EulerAngle.ZERO);
+        gear.setRightArmPose(limb(dir(shoulderR, pose.rightHand().toVector()), yaw));
+        gear.setLeftArmPose(limb(dir(shoulderL, pose.leftHand().toVector()), yaw));
+        gear.setRightLegPose(new EulerAngle(-swing, 0, 0));
+        gear.setLeftLegPose(new EulerAngle(swing, 0, 0));
+
+        EntityEquipment from = p.getEquipment(), to = gear.getEquipment();
+        if (from == null || to == null) return;
+        copy(from.getHelmet(), to.getHelmet(), to::setHelmet);
+        copy(from.getChestplate(), to.getChestplate(), to::setChestplate);
+        copy(from.getLeggings(), to.getLeggings(), to::setLeggings);
+        copy(from.getBoots(), to.getBoots(), to::setBoots);
+        if (cfg.showHeldItems) {
+            copy(from.getItemInMainHand(), to.getItemInMainHand(), to::setItemInMainHand);
+            copy(from.getItemInOffHand(), to.getItemInOffHand(), to::setItemInOffHand);
+        }
+    }
+
+    private static void copy(ItemStack want, ItemStack have, java.util.function.Consumer<ItemStack> set) {
+        boolean wantAir = want == null || want.getType().isAir();
+        boolean haveAir = have == null || have.getType().isAir();
+        if (wantAir && haveAir) return;
+        if (!wantAir && !haveAir && want.isSimilar(have)) return;
+        set.accept(wantAir ? null : want.asOne());
     }
 
     private static double horizontal(Vector v) {
