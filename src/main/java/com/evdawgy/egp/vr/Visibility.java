@@ -42,6 +42,8 @@ public final class Visibility {
                 if (vr == viewer) continue;
                 boolean hide = !viewerIsVR && plugin.hasLivePuppet(vr);
                 if (hide && viewer.canSee(vr)) viewer.hidePlayer(plugin.host, vr);
+                // Keep hidden VR players in the tab list so friends can still see they're online.
+                if (hide && !viewer.isListed(vr)) viewer.listPlayer(vr);
                 if (!hide && !viewer.canSee(vr)) viewer.showPlayer(plugin.host, vr);
             }
             for (Puppet puppet : plugin.allPuppets()) {

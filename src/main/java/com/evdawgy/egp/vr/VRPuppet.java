@@ -50,6 +50,7 @@ public final class VRPuppet extends Module implements Listener {
         config = new PuppetConfig(getConfig());
         visibility = new Visibility(this);
         getServer().getPluginManager().registerEvents(this, host);
+        getServer().getPluginManager().registerEvents(new HiddenFixes(), host);
         if (getServer().getPluginManager().getPlugin(VSEData.VSE_PLUGIN) == null) {
             getLogger().warning("Vivecraft-Spigot-Extension is not installed - VR players can't be detected. "
                     + "/vrpuppet test still works.");
