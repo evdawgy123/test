@@ -27,6 +27,8 @@ public final class PuppetConfig {
     final float modelOffsetY;
     final float modelOffsetZ;
     final float legPivotY;
+    final boolean showGear;
+    final float gearOffsetY;
 
     PuppetConfig(FileConfiguration c) {
         partSpacing = c.getDouble("part-spacing", 1024.0);
@@ -53,5 +55,7 @@ public final class PuppetConfig {
         modelOffsetY = (float) c.getDouble("model-offset-y", 0.0);
         modelOffsetZ = (float) c.getDouble("model-offset-z", 0.5);
         legPivotY = (float) c.getDouble("leg-pivot-y", 0.0);
+        showGear = c.getBoolean("show-armor-and-items", true);
+        gearOffsetY = (float) c.getDouble("armor-offset-y", 0.0);
     }
 }

@@ -44,8 +44,13 @@ hip-offset: 0.125
 # How far the head may turn before the body turns to follow (degrees).
 body-follow-angle: 35.0
 
-# Show the item each hand is holding, floating at the controller.
+# Show the item each hand is holding.
 show-held-items: true
+# Show your armor, and held items the normal Minecraft way, on an invisible armor stand posed like the model.
+# Arms point at your controllers, so swords, tools, shields and bows look held.
+show-armor-and-items: true
+# Move the armor up/down if it doesn't line up with the model (blocks, e.g. 0.05 or -0.05).
+armor-offset-y: 0.0
 # Show a name tag above the model (the real player and their name tag are hidden from non-VR players).
 show-name-tag: true
 
