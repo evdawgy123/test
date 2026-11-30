@@ -124,6 +124,8 @@ public class Puppet {
             nameTag = world.spawn(base, TextDisplay.class, t -> {
                 t.text(Component.text(label != null ? label : skinOwner.getName()));
                 t.setBillboard(Display.Billboard.CENTER);
+                t.setSeeThrough(true);
+                t.setShadowed(true);
                 t.setPersistent(false);
                 t.setTeleportDuration(plugin.cfg().interpolationTicks);
                 t.setViewRange(plugin.cfg().viewRange);
